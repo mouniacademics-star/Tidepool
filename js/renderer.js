@@ -78,6 +78,61 @@
       ctx.fill();
       ctx.restore();
 
+      // 2b. Moving Clouds & Flying Birds across the Moonlit Sky
+      ctx.save();
+      ctx.fillStyle = 'rgba(215, 240, 250, 0.14)';
+      for (let i = 0; i < 4; i++) {
+        const cx = ((time * (10 + i * 3) + i * 260) % (width + 220)) - 110;
+        const cy = 34 + (i % 2) * 26;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 48 + i * 8, 12, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 28, cy - 6, 32, 10, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx - 26, cy + 2, 28, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Flying coastal seabirds
+      ctx.strokeStyle = 'rgba(235, 250, 255, 0.72)';
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 4; i++) {
+        const bx = ((time * (28 + i * 5) + i * 240) % (width + 120)) - 60;
+        const by = 48 + i * 16 + Math.sin(time * 2 + i) * 6;
+        const flap = Math.sin(time * 7.5 + i * 1.7) * 4;
+        ctx.beginPath();
+        ctx.moveTo(bx - 7, by + flap);
+        ctx.quadraticCurveTo(bx - 3, by - 4, bx, by);
+        ctx.quadraticCurveTo(bx + 3, by - 4, bx + 7, by + flap);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 2c. Animated Ocean Waves & Sea Foam Crests
+      ctx.save();
+      for (let w = 0; w < 3; w++) {
+        const wy = 108 + w * 28;
+        ctx.strokeStyle = `rgba(180, 248, 255, ${0.22 - w * 0.05})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 0; x <= width; x += 24) {
+          const y = wy + Math.sin(x * 0.02 + time * (1.8 + w * 0.3) + w * 1.4) * 5;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // Gentle sea foam along the cliff edges
+      ctx.strokeStyle = 'rgba(230, 252, 255, 0.32)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let y = 140; y < height - 70; y += 26) {
+        const fx = 34 + Math.sin(time * 2.4 + y * 0.05) * 6;
+        ctx.moveTo(fx, y);
+        ctx.lineTo(fx + 5, y + 10);
+      }
+      ctx.stroke();
+      ctx.restore();
+
       // 3. Shimmering Moonlight Reflection & Caustic Rays
       ctx.save();
       for (let i = 0; i < 8; i++) {
