@@ -39,33 +39,178 @@
 
     drawBackground(palette, time) {
       const { ctx, width, height } = this;
-      const grad = ctx.createLinearGradient(0, 0, 0, height);
-      grad.addColorStop(0, palette.top);
-      grad.addColorStop(1, palette.bottom);
-      ctx.fillStyle = grad;
+
+      // 1. Sheltered Cove Ocean Gradient (turquoise shallows to deep chasm)
+      const oceanGrad = ctx.createLinearGradient(0, 0, 0, height);
+      oceanGrad.addColorStop(0, '#0a3a52');
+      oceanGrad.addColorStop(0.22, palette.top);
+      oceanGrad.addColorStop(0.68, palette.bottom);
+      oceanGrad.addColorStop(1, '#020e17');
+      ctx.fillStyle = oceanGrad;
       ctx.fillRect(0, 0, width, height);
 
-      // Sunbeams / caustic light rays
+      // 2. Moonlight Sky Horizon & Glowing Full Moon
+      const moonX = width * 0.72;
+      const moonY = 58;
+      const moonHalo = ctx.createRadialGradient(moonX, moonY, 10, moonX, moonY, 150);
+      moonHalo.addColorStop(0, 'rgba(235, 250, 255, 0.55)');
+      moonHalo.addColorStop(0.35, 'rgba(130, 225, 240, 0.18)');
+      moonHalo.addColorStop(1, 'rgba(10, 58, 82, 0)');
+      ctx.fillStyle = moonHalo;
+      ctx.fillRect(moonX - 160, 0, 320, 220);
+
       ctx.save();
+      ctx.fillStyle = '#f2fcff';
+      ctx.shadowColor = 'rgba(200, 245, 255, 0.85)';
+      ctx.shadowBlur = 24;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 3. Shimmering Moonlight Reflection & Caustic Rays
+      ctx.save();
+      for (let i = 0; i < 8; i++) {
+        const y = 92 + i * 52;
+        const w = 130 - i * 8 + Math.sin(time * 2.2 + i * 1.1) * 18;
+        const x = moonX - w / 2 + Math.sin(time * 1.1 + i) * 10;
+        ctx.fillStyle = `rgba(180, 248, 255, ${0.11 - i * 0.01})`;
+        this.roundRect(x, y, Math.max(20, w), 5, 3);
+        ctx.fill();
+      }
       ctx.fillStyle = palette.ray;
-      for (let i = 0; i < 6; i++) {
-        const baseX = (i * 185 + Math.sin(time * 0.4 + i) * 30) % (width + 120) - 60;
+      for (let i = 0; i < 5; i++) {
+        const baseX = (i * 210 + Math.sin(time * 0.35 + i) * 26) % (width + 120) - 60;
         ctx.beginPath();
         ctx.moveTo(baseX, 0);
-        ctx.lineTo(baseX + 75, 0);
-        ctx.lineTo(baseX - 35, height);
+        ctx.lineTo(baseX + 70, 0);
+        ctx.lineTo(baseX - 40, height);
         ctx.lineTo(baseX - 115, height);
         ctx.closePath();
         ctx.fill();
       }
       ctx.restore();
 
-      // Subtle sandy floor band
-      const sandGrad = ctx.createLinearGradient(0, height - 38, 0, height);
-      sandGrad.addColorStop(0, 'rgba(210, 190, 145, 0)');
-      sandGrad.addColorStop(1, 'rgba(180, 160, 115, 0.22)');
-      ctx.fillStyle = sandGrad;
-      ctx.fillRect(0, height - 38, width, 38);
+      // 4. Deep Chasm Trench along bottom edge
+      ctx.save();
+      const chasmGrad = ctx.createLinearGradient(0, height - 95, 0, height);
+      chasmGrad.addColorStop(0, 'rgba(2, 14, 24, 0)');
+      chasmGrad.addColorStop(0.55, 'rgba(1, 10, 18, 0.58)');
+      chasmGrad.addColorStop(1, 'rgba(1, 6, 12, 0.92)');
+      ctx.fillStyle = chasmGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, height);
+      ctx.lineTo(0, height - 56);
+      ctx.quadraticCurveTo(width * 0.2, height - 32, width * 0.38, height - 68);
+      ctx.quadraticCurveTo(width * 0.52, height - 92, width * 0.66, height - 48);
+      ctx.quadraticCurveTo(width * 0.84, height - 20, width, height - 62);
+      ctx.lineTo(width, height);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle bioluminescent specks drifting over the deep chasm
+      for (let i = 0; i < 10; i++) {
+        const cx = ((i * 103 + 30) % (width - 60)) + 30;
+        const cy = height - 18 - ((time * 10 + i * 19) % 52);
+        const alpha = 0.25 + 0.35 * Math.sin(time * 2.5 + i);
+        ctx.fillStyle = `rgba(95, 255, 225, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 5. Coastal Cliffs framing left & right of the sheltered cove
+      ctx.save();
+      // Left cliff silhouette
+      ctx.fillStyle = '#0d2633';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(138, 0);
+      ctx.lineTo(96, 62);
+      ctx.lineTo(62, 138);
+      ctx.lineTo(38, 220);
+      ctx.lineTo(26, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(130, 220, 232, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(138, 0);
+      ctx.lineTo(96, 62);
+      ctx.lineTo(62, 138);
+      ctx.lineTo(38, 220);
+      ctx.stroke();
+
+      // Right cliff silhouette
+      ctx.fillStyle = '#0c2430';
+      ctx.beginPath();
+      ctx.moveTo(width, 0);
+      ctx.lineTo(width - 148, 0);
+      ctx.lineTo(width - 104, 70);
+      ctx.lineTo(width - 68, 165);
+      ctx.lineTo(width - 34, 285);
+      ctx.lineTo(width - 20, height);
+      ctx.lineTo(width, height);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(170, 235, 245, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(width - 148, 0);
+      ctx.lineTo(width - 104, 70);
+      ctx.lineTo(width - 68, 165);
+      ctx.stroke();
+      ctx.restore();
+
+      // 6. Tidepool Station (wooden pier & glowing amber lantern)
+      ctx.save();
+      const sx = 24;
+      const sy = 56;
+      // Pier pilings
+      ctx.fillStyle = '#2d1e15';
+      ctx.fillRect(sx + 10, sy + 18, 6, 36);
+      ctx.fillRect(sx + 68, sy + 18, 6, 36);
+      // Deck planks
+      ctx.fillStyle = '#6c4932';
+      this.roundRect(sx, sy + 12, 86, 12, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#9c7150';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // Small tidepool research hut
+      ctx.fillStyle = '#3b5863';
+      this.roundRect(sx + 8, sy - 14, 38, 28, 3);
+      ctx.fill();
+      // Roof
+      ctx.fillStyle = '#223842';
+      ctx.beginPath();
+      ctx.moveTo(sx + 2, sy - 12);
+      ctx.lineTo(sx + 27, sy - 28);
+      ctx.lineTo(sx + 52, sy - 12);
+      ctx.closePath();
+      ctx.fill();
+      // Warm cabin window
+      ctx.fillStyle = '#ffd98a';
+      ctx.fillRect(sx + 18, sy - 6, 16, 10);
+      // Lantern post & glow
+      ctx.fillStyle = '#2b1f18';
+      ctx.fillRect(sx + 74, sy - 16, 4, 28);
+      const lGlow = ctx.createRadialGradient(sx + 76, sy - 18, 2, sx + 76, sy - 18, 28);
+      lGlow.addColorStop(0, 'rgba(255, 224, 130, 0.85)');
+      lGlow.addColorStop(1, 'rgba(255, 190, 80, 0)');
+      ctx.fillStyle = lGlow;
+      ctx.beginPath();
+      ctx.arc(sx + 76, sy - 18, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff3b0';
+      ctx.beginPath();
+      ctx.arc(sx + 76, sy - 18, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     drawCurrents(currents, time) {
