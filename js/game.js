@@ -247,6 +247,7 @@
         y: j.y1,
       }));
       this.player.reset(lvl.spawn.x, lvl.spawn.y);
+      this.survey.configureForLevel(index);
       this.goalUnlocked = this.pearls.length === 0;
       this.shake = 0;
       this.input.clear();

@@ -66,8 +66,40 @@
       this.prevNode = null;
       this.draggingTheodolite = null;
       this.keys = new Set();
+      this.levelIndex = 0;
+      this.configureForLevel(0);
 
       this.bindEvents();
+    }
+
+    configureForLevel(index) {
+      this.levelIndex = index;
+      this.viaducts = [];
+      this.selectedNode = null;
+      this.prevNode = null;
+      this.blockedMsgTimer = 0;
+
+      if (index === 0) {
+        // Level 1: Calm guided practice — 2 nodes, 1 chasm, 1 viaduct, no eddies
+        this.nodes = [
+          { id: 0, x: 260, y: 315, type: 'start', label: 'S1' },
+          { id: 1, x: 700, y: 315, type: 'destination', label: 'D1' },
+        ];
+        this.eddies = [];
+      } else {
+        // Levels 2–5: Full survey network with patrolling moon-tide eddies
+        this.nodes = [
+          { id: 0, x: 185, y: 315, type: 'start', label: 'S1' },
+          { id: 1, x: 350, y: 245, type: 'energy', label: 'E1' },
+          { id: 2, x: 480, y: 365, type: 'special', label: 'X1' },
+          { id: 3, x: 615, y: 255, type: 'energy', label: 'E2' },
+          { id: 4, x: 775, y: 320, type: 'destination', label: 'D1' },
+        ];
+        this.eddies = [
+          { x: 350, y: 310, baseX: 350, baseY: 310, r: 34, ampX: 0, ampY: 115, speed: 0.9, phase: 0, dirX: 0, dirY: 1 },
+          { x: 605, y: 335, baseX: 605, baseY: 335, r: 32, ampX: 85, ampY: 45, speed: 0.75, phase: 1.8, dirX: 1, dirY: 0.5 },
+        ];
+      }
     }
 
     toWorldCoords(clientX, clientY) {
@@ -367,6 +399,31 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('!', 0, 0.5);
+        ctx.restore();
+      }
+
+      // Guided instruction banner on Level 1 (calm, unlimited practice time)
+      if (this.levelIndex === 0) {
+        let guide = 'Step 1: Click node S1 (or press Tab) to begin your viaduct.';
+        if (this.viaducts.length > 0) {
+          guide = '✓ Viaduct complete! Collect all pearls and enter the Golden Shell.';
+        } else if (this.prevNode !== null && this.selectedNode !== null) {
+          guide = 'Step 3: Press V to construct your laser viaduct across the chasm!';
+        } else if (this.selectedNode !== null) {
+          guide = 'Step 2: Now click the other node (D1) to set the viaduct destination.';
+        }
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(4, 28, 40, 0.86)';
+        ctx.strokeStyle = this.viaducts.length > 0 ? '#2ee59d' : '#3ce6d4';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(190, 16, 580, 28);
+        ctx.strokeRect(190, 16, 580, 28);
+        ctx.fillStyle = '#eefcf9';
+        ctx.font = 'bold 12px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(guide, 480, 30);
         ctx.restore();
       }
 
