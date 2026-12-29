@@ -342,6 +342,16 @@
 
       this.player.update(dt, this.input, lvl, this.particles, this.sound);
 
+      // Laser viaduct collision detection (energized spark & subtle speed boost)
+      const hitViaduct = this.survey.getViaductCollision(this.player.x, this.player.y, this.player.radius);
+      if (hitViaduct) {
+        this.player.vx *= 1.03;
+        this.player.vy *= 1.03;
+        if (Math.random() < 0.35) {
+          this.particles.bubble(hitViaduct.cx, hitViaduct.cy, 'rgba(125, 255, 240, 0.9)');
+        }
+      }
+
       let remaining = 0;
       for (const p of this.pearls) {
         if (p.collected) continue;

@@ -248,30 +248,78 @@
       }
     }
 
-    draw(ctx, time) {
-      // 1. Constructed Viaducts
+    /**
+     * Checks if a circle (player) collides with / rides any constructed laser viaduct.
+     * Returns the colliding viaduct object or null.
+     */
+    getViaductCollision(x, y, radius) {
       for (const v of this.viaducts) {
+        if (v.progress < 0.9) continue;
+        const a = this.nodes[v.a];
+        const b = this.nodes[v.b];
+        const abx = b.x - a.x;
+        const aby = b.y - a.y;
+        const lenSq = abx * abx + aby * aby || 1;
+        const t = Math.max(0, Math.min(1, ((x - a.x) * abx + (y - a.y) * aby) / lenSq));
+        const cx = a.x + abx * t;
+        const cy = a.y + aby * t;
+        const dist = Math.hypot(x - cx, y - cy);
+        if (dist <= radius + 8) {
+          return { viaduct: v, cx, cy };
+        }
+      }
+      return null;
+    }
+
+    draw(ctx, time) {
+      // 1. Animated Straight Laser Viaducts (glowing beams + traveling energy particles)
+      for (let idx = 0; idx < this.viaducts.length; idx++) {
+        const v = this.viaducts[idx];
         const nA = this.nodes[v.a];
         const nB = this.nodes[v.b];
         const ex = nA.x + (nB.x - nA.x) * v.progress;
         const ey = nA.y + (nB.y - nA.y) * v.progress;
+        const pulse = 0.78 + Math.sin(time * 7 + idx * 1.4) * 0.22;
 
         ctx.save();
-        ctx.strokeStyle = 'rgba(255, 209, 102, 0.35)';
-        ctx.lineWidth = 14;
         ctx.lineCap = 'round';
+
+        // Outer glowing halo
+        ctx.strokeStyle = `rgba(60, 230, 255, ${0.28 * pulse})`;
+        ctx.lineWidth = 22;
         ctx.beginPath();
         ctx.moveTo(nA.x, nA.y);
         ctx.lineTo(ex, ey);
         ctx.stroke();
 
-        ctx.strokeStyle = '#ffd98a';
-        ctx.lineWidth = 4;
-        ctx.setLineDash([10, 6]);
+        // Mid laser beam
+        ctx.strokeStyle = `rgba(255, 209, 102, ${0.72 * pulse})`;
+        ctx.lineWidth = 8;
         ctx.beginPath();
         ctx.moveTo(nA.x, nA.y);
         ctx.lineTo(ex, ey);
         ctx.stroke();
+
+        // Sharp incandescent core
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(nA.x, nA.y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        // Traveling energy particles along the viaduct
+        for (let i = 0; i < 4; i++) {
+          const t = ((time * 0.55 + i * 0.25 + idx * 0.13) % 1) * v.progress;
+          const px = nA.x + (nB.x - nA.x) * t;
+          const py = nA.y + (nB.y - nA.y) * t;
+          ctx.fillStyle = '#e8fbff';
+          ctx.shadowColor = '#3ce6d4';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(px, py, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
 
