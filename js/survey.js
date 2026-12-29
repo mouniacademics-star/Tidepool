@@ -18,8 +18,34 @@
       this.particles = particles;
 
       this.theodolites = [
-        { id: 0, x: 165, y: 120, angle: 0.45, scope: 180, laserOn: false, label: 'T1' },
-        { id: 1, x: 790, y: 135, angle: 2.65, scope: 180, laserOn: false, label: 'T2' },
+        {
+          id: 0,
+          x: 165,
+          y: 120,
+          angle: 0.45,
+          targetAngle: 0.45,
+          elevation: 0,
+          targetElevation: 0,
+          scope: 180,
+          targetScope: 180,
+          laserOn: false,
+          lockedNodeId: null,
+          label: 'T1',
+        },
+        {
+          id: 1,
+          x: 790,
+          y: 135,
+          angle: 2.65,
+          targetAngle: 2.65,
+          elevation: 0,
+          targetElevation: 0,
+          scope: 180,
+          targetScope: 180,
+          laserOn: false,
+          lockedNodeId: null,
+          label: 'T2',
+        },
       ];
       this.nodes = [
         { id: 0, x: 185, y: 315, type: 'start', label: 'S1' },
@@ -100,7 +126,8 @@
         if (!this.draggingTheodolite) return;
         const pt = this.toWorldCoords(e.clientX, e.clientY);
         const t = this.draggingTheodolite;
-        t.angle = Math.atan2(pt.y - t.y, pt.x - t.x);
+        t.targetAngle = Math.atan2(pt.y - t.y, pt.x - t.x);
+        t.targetScope = Math.max(80, Math.min(460, Math.hypot(pt.x - t.x, pt.y - t.y)));
       });
 
       global.addEventListener('pointerup', () => {
@@ -115,8 +142,8 @@
           const t = this.theodolites[this.activeTheodolite];
           if (!t) return;
           e.preventDefault();
-          const delta = e.deltaY < 0 ? 18 : -18;
-          t.scope = Math.max(80, Math.min(460, t.scope + delta));
+          const delta = e.deltaY < 0 ? 22 : -22;
+          t.targetScope = Math.max(80, Math.min(460, t.targetScope + delta));
         },
         { passive: false }
       );
@@ -168,12 +195,35 @@
     }
 
     update(dt) {
-      const t = this.theodolites[this.activeTheodolite];
-      if (t) {
-        if (this.keys.has('KeyQ')) t.angle -= 1.6 * dt;
-        if (this.keys.has('KeyE')) t.angle += 1.6 * dt;
-        if (this.keys.has('KeyZ')) t.scope = Math.max(80, t.scope - 140 * dt);
-        if (this.keys.has('KeyX')) t.scope = Math.min(460, t.scope + 140 * dt);
+      const active = this.theodolites[this.activeTheodolite];
+      if (active) {
+        if (this.keys.has('KeyQ')) active.targetAngle -= 1.65 * dt;
+        if (this.keys.has('KeyE')) active.targetAngle += 1.65 * dt;
+        if (this.keys.has('KeyZ')) active.targetScope = Math.max(80, active.targetScope - 150 * dt);
+        if (this.keys.has('KeyX')) active.targetScope = Math.min(460, active.targetScope + 150 * dt);
+        if (this.keys.has('BracketLeft')) active.targetElevation = Math.max(-0.5, active.targetElevation - 1.2 * dt);
+        if (this.keys.has('BracketRight')) active.targetElevation = Math.min(0.5, active.targetElevation + 1.2 * dt);
+      }
+
+      const smooth = 1 - Math.exp(-10 * dt);
+      for (const t of this.theodolites) {
+        // Smooth shortest-arc angular interpolation
+        let diff = ((t.targetAngle - t.angle + Math.PI) % (Math.PI * 2)) - Math.PI;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        t.angle += diff * smooth;
+        t.scope += (t.targetScope - t.scope) * smooth;
+        t.elevation += (t.targetElevation - t.elevation) * smooth;
+
+        // Detect accurate node targeting along the laser sightline
+        const endX = t.x + Math.cos(t.angle) * t.scope;
+        const endY = t.y + Math.sin(t.angle) * t.scope;
+        t.lockedNodeId = null;
+        for (const n of this.nodes) {
+          if (Math.hypot(endX - n.x, endY - n.y) <= 28) {
+            t.lockedNodeId = n.id;
+            break;
+          }
+        }
       }
 
       for (const v of this.viaducts) {
@@ -453,15 +503,27 @@
 
         // Crisp Angular Readout Badge
         ctx.fillStyle = 'rgba(4, 24, 34, 0.85)';
-        ctx.strokeStyle = active ? '#3ce6d4' : 'rgba(130, 200, 215, 0.45)';
+        ctx.strokeStyle = t.lockedNodeId !== null ? '#2ee59d' : active ? '#3ce6d4' : 'rgba(130, 200, 215, 0.45)';
         ctx.lineWidth = 1;
-        ctx.fillRect(t.x - 22, t.y - 38, 44, 15);
-        ctx.strokeRect(t.x - 22, t.y - 38, 44, 15);
-        ctx.fillStyle = active ? '#eefcf9' : '#9ecad4';
+        ctx.fillRect(t.x - 24, t.y - 38, 48, 15);
+        ctx.strokeRect(t.x - 24, t.y - 38, 48, 15);
+        ctx.fillStyle = t.lockedNodeId !== null ? '#7affc2' : active ? '#eefcf9' : '#9ecad4';
         ctx.font = 'bold 10px Consolas, monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(degLabel, t.x, t.y - 30.5);
+        ctx.fillText(t.lockedNodeId !== null ? 'LOCK' : degLabel, t.x, t.y - 30.5);
+
+        // Highlight locked target node
+        if (t.lockedNodeId !== null) {
+          const ln = this.nodes[t.lockedNodeId];
+          ctx.strokeStyle = '#2ee59d';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(ln.x, ln.y, 24, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
 
         ctx.restore();
       }
