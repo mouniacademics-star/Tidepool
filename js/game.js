@@ -487,12 +487,25 @@
       this.setActiveView('status');
     }
 
-    showGameOverOverlay() {
+    showGameOverOverlay(reason = 'Out of hearts — hit by a cove hazard.') {
       this.mode = 'gameOver';
-      this.ui.badge.textContent = 'OUT OF HEARTS';
+      const secs = this.survey.levelTimer !== null && this.survey.levelTimer !== undefined
+        ? `${Math.ceil(this.survey.levelTimer)}s`
+        : '∞';
+      const remainingPearls = this.pearls.filter((p) => !p.collected).length;
+
+      this.ui.badge.textContent = '⚠ GAME OVER';
       this.ui.title.textContent = 'Swept Away';
-      this.ui.text.textContent = `You reached Level ${this.levelIndex + 1} with ${this.score} points. Try again?`;
-      this.ui.btnPrimary.textContent = 'Retry Level';
+      this.ui.text.innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;font-size:0.86rem;margin:8px 0 12px;background:rgba(56,16,26,0.65);padding:10px 12px;border-radius:12px;border:1px solid rgba(255,107,122,0.35);">
+          <span>Level: <strong>${this.levelIndex + 1} / ${Tidepool.LEVELS.length}</strong></span>
+          <span>Final Score: <strong>${this.score}</strong></span>
+          <span>Time Left: <strong>${secs}</strong></span>
+          <span>Pearls Left: <strong>${remainingPearls}</strong></span>
+        </div>
+        <div style="color:#ffb3bc;">Failed objective: ${reason}</div>
+      `;
+      this.ui.btnPrimary.textContent = '↺ Try Again';
       this.ui.btnSecondary.classList.remove('hidden');
       this.setActiveView('status');
     }
