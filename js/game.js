@@ -22,6 +22,10 @@
       this.score = 0;
       this.lives = Tidepool.CONFIG.MAX_LIVES;
       this.completedLevels = new Set();
+      this.bestScores = {};
+      this.earnedStars = {};
+      this.achievements = new Set();
+      this.loadProgress();
       this.time = 0;
       this.lastTimestamp = 0;
       this.shake = 0;
@@ -37,6 +41,50 @@
       this.showMenuOverlay();
       this.loop = this.loop.bind(this);
       requestAnimationFrame(this.loop);
+    }
+
+    loadProgress() {
+      try {
+        const completed = JSON.parse(localStorage.getItem('tidepool_completed_levels') || '[]');
+        this.completedLevels = new Set(Array.isArray(completed) ? completed : []);
+        this.bestScores = JSON.parse(localStorage.getItem('tidepool_best_scores') || '{}');
+        this.earnedStars = JSON.parse(localStorage.getItem('tidepool_stars') || '{}');
+        const ach = JSON.parse(localStorage.getItem('tidepool_achievements') || '[]');
+        this.achievements = new Set(Array.isArray(ach) ? ach : []);
+      } catch (err) {
+        this.completedLevels = new Set();
+        this.bestScores = {};
+        this.earnedStars = {};
+        this.achievements = new Set();
+      }
+    }
+
+    saveProgress(levelIdx, levelScore) {
+      this.completedLevels.add(levelIdx);
+      const prevBest = this.bestScores[levelIdx] || 0;
+      if (levelScore > prevBest) {
+        this.bestScores[levelIdx] = levelScore;
+      }
+      const stars = levelScore >= 600 ? 3 : levelScore >= 350 ? 2 : 1;
+      if (stars > (this.earnedStars[levelIdx] || 0)) {
+        this.earnedStars[levelIdx] = stars;
+      }
+
+      // Unlock achievements
+      this.achievements.add('first_clear');
+      if (stars === 3) this.achievements.add('three_star');
+      if (this.completedLevels.size >= Tidepool.LEVELS.length) {
+        this.achievements.add('all_levels');
+      }
+
+      try {
+        localStorage.setItem('tidepool_completed_levels', JSON.stringify(Array.from(this.completedLevels)));
+        localStorage.setItem('tidepool_best_scores', JSON.stringify(this.bestScores));
+        localStorage.setItem('tidepool_stars', JSON.stringify(this.earnedStars));
+        localStorage.setItem('tidepool_achievements', JSON.stringify(Array.from(this.achievements)));
+      } catch (err) {
+        // Ignore storage quota errors gracefully
+      }
     }
 
     setActiveView(viewName) {
@@ -448,7 +496,7 @@
         const dist = Math.hypot(this.player.x - lvl.goal.x, this.player.y - lvl.goal.y);
         if (dist < this.player.radius + lvl.goal.r * 0.85) {
           this.score += Tidepool.CONFIG.LEVEL_CLEAR_BONUS;
-          this.completedLevels.add(this.levelIndex);
+          this.saveProgress(this.levelIndex, this.score);
           this.sound.playWin();
           this.particles.burst(lvl.goal.x, lvl.goal.y, '#ffd166', 28, 190);
           this.updateHUD();
