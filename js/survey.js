@@ -214,15 +214,30 @@
         t.scope += (t.targetScope - t.scope) * smooth;
         t.elevation += (t.targetElevation - t.elevation) * smooth;
 
-        // Detect accurate node targeting along the laser sightline
-        const endX = t.x + Math.cos(t.angle) * t.scope;
-        const endY = t.y + Math.sin(t.angle) * t.scope;
-        t.lockedNodeId = null;
+        // Angular alignment calculation against the closest connection node
+        let bestErrDeg = 180;
+        let bestNode = null;
         for (const n of this.nodes) {
-          if (Math.hypot(endX - n.x, endY - n.y) <= 28) {
-            t.lockedNodeId = n.id;
-            break;
+          const desiredAngle = Math.atan2(n.y - t.y, n.x - t.x);
+          let delta = Math.abs(desiredAngle - t.angle) % (Math.PI * 2);
+          if (delta > Math.PI) delta = Math.PI * 2 - delta;
+          const errDeg = (delta * 180) / Math.PI;
+          if (errDeg < bestErrDeg) {
+            bestErrDeg = errDeg;
+            bestNode = n;
           }
+        }
+        t.alignError = bestErrDeg;
+        t.targetNode = bestNode;
+        if (bestErrDeg <= 4.5) {
+          t.alignState = 'perfect'; // green
+          t.lockedNodeId = bestNode ? bestNode.id : null;
+        } else if (bestErrDeg <= 14) {
+          t.alignState = 'approx'; // yellow
+          t.lockedNodeId = null;
+        } else {
+          t.alignState = 'wrong'; // red
+          t.lockedNodeId = null;
         }
       }
 
@@ -399,9 +414,18 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
+        // Alignment color (Red = incorrect, Yellow = approximate, Green = perfect)
+        const alignColor =
+          t.alignState === 'perfect'
+            ? '#2ee59d'
+            : t.alignState === 'approx'
+              ? '#ffd166'
+              : '#ff6b7a';
+        const errText = `${(t.alignError || 0).toFixed(1)}°`;
+
         // Compass arc showing rotation from 0°
-        ctx.strokeStyle = active ? 'rgba(255, 209, 102, 0.5)' : 'rgba(160, 220, 230, 0.2)';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = alignColor;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.arc(t.x, t.y, 26, 0, t.angle, t.angle < 0);
         ctx.stroke();
@@ -501,17 +525,24 @@
         ctx.fillRect(scopeLen * 1.08, -3.6, 3.2, 7.2);
         ctx.restore();
 
-        // Crisp Angular Readout Badge
-        ctx.fillStyle = 'rgba(4, 24, 34, 0.85)';
-        ctx.strokeStyle = t.lockedNodeId !== null ? '#2ee59d' : active ? '#3ce6d4' : 'rgba(130, 200, 215, 0.45)';
-        ctx.lineWidth = 1;
-        ctx.fillRect(t.x - 24, t.y - 38, 48, 15);
-        ctx.strokeRect(t.x - 24, t.y - 38, 48, 15);
-        ctx.fillStyle = t.lockedNodeId !== null ? '#7affc2' : active ? '#eefcf9' : '#9ecad4';
+        // Crisp Angular Readout + Red/Yellow/Green Accuracy Badge
+        ctx.fillStyle = 'rgba(4, 24, 34, 0.88)';
+        ctx.strokeStyle = alignColor;
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(t.x - 32, t.y - 44, 64, 18);
+        ctx.strokeRect(t.x - 32, t.y - 44, 64, 18);
+
+        // Status LED dot
+        ctx.fillStyle = alignColor;
+        ctx.beginPath();
+        ctx.arc(t.x - 23, t.y - 35, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = alignColor;
         ctx.font = 'bold 10px Consolas, monospace';
-        ctx.textAlign = 'center';
+        ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText(t.lockedNodeId !== null ? 'LOCK' : degLabel, t.x, t.y - 30.5);
+        ctx.fillText(t.alignState === 'perfect' ? 'LOCK' : errText, t.x - 15, t.y - 34.5);
 
         // Highlight locked target node
         if (t.lockedNodeId !== null) {
