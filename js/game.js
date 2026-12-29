@@ -518,6 +518,7 @@
       this.update(dt);
       this.renderer.render({
         level: Tidepool.LEVELS[this.levelIndex],
+        levelIndex: this.levelIndex,
         player: this.player,
         pearls: this.pearls,
         jellies: this.jellies,

@@ -22,7 +22,7 @@
         ctx.translate(sx, sy);
       }
 
-      this.drawBackground(level.palette, time);
+      this.drawBackground(level.palette, time, state.levelIndex || 0);
       this.drawCurrents(level.currents, time);
       particles.drawAmbient(ctx);
       if (survey) survey.draw(ctx, time);
@@ -38,34 +38,43 @@
       ctx.restore();
     }
 
-    drawBackground(palette, time) {
+    drawBackground(palette, time, levelIndex = 0) {
       const { ctx, width, height } = this;
 
-      // 1. Sheltered Cove Ocean Gradient (turquoise shallows to deep chasm)
+      const themes = [
+        { sky: '#0c4b63', moon: '#fff7d6', halo: 'rgba(255, 240, 185, 0.45)', moonX: 0.78, moonR: 20, chasmGlow: 'rgba(110, 250, 235, 0.35)' },
+        { sky: '#0a3f54', moon: '#eefcff', halo: 'rgba(130, 245, 230, 0.45)', moonX: 0.65, moonR: 22, chasmGlow: 'rgba(80, 255, 210, 0.42)' },
+        { sky: '#093452', moon: '#d9f0ff', halo: 'rgba(120, 210, 255, 0.42)', moonX: 0.52, moonR: 21, chasmGlow: 'rgba(100, 225, 255, 0.45)' },
+        { sky: '#182c52', moon: '#f4e6ff', halo: 'rgba(205, 155, 255, 0.46)', moonX: 0.32, moonR: 24, chasmGlow: 'rgba(210, 130, 255, 0.45)' },
+        { sky: '#071c30', moon: '#e2fcff', halo: 'rgba(120, 255, 240, 0.52)', moonX: 0.5, moonR: 28, chasmGlow: 'rgba(60, 255, 220, 0.55)' },
+      ];
+      const theme = themes[levelIndex % themes.length];
+
+      // 1. Sheltered Cove Ocean Gradient (unique per level)
       const oceanGrad = ctx.createLinearGradient(0, 0, 0, height);
-      oceanGrad.addColorStop(0, '#0a3a52');
+      oceanGrad.addColorStop(0, theme.sky);
       oceanGrad.addColorStop(0.22, palette.top);
       oceanGrad.addColorStop(0.68, palette.bottom);
       oceanGrad.addColorStop(1, '#020e17');
       ctx.fillStyle = oceanGrad;
       ctx.fillRect(0, 0, width, height);
 
-      // 2. Moonlight Sky Horizon & Glowing Full Moon
-      const moonX = width * 0.72;
+      // 2. Moonlight Sky Horizon & Distinct Moon
+      const moonX = width * theme.moonX;
       const moonY = 58;
-      const moonHalo = ctx.createRadialGradient(moonX, moonY, 10, moonX, moonY, 150);
-      moonHalo.addColorStop(0, 'rgba(235, 250, 255, 0.55)');
-      moonHalo.addColorStop(0.35, 'rgba(130, 225, 240, 0.18)');
+      const moonHalo = ctx.createRadialGradient(moonX, moonY, 10, moonX, moonY, 155);
+      moonHalo.addColorStop(0, theme.halo);
+      moonHalo.addColorStop(0.4, 'rgba(130, 225, 240, 0.14)');
       moonHalo.addColorStop(1, 'rgba(10, 58, 82, 0)');
       ctx.fillStyle = moonHalo;
-      ctx.fillRect(moonX - 160, 0, 320, 220);
+      ctx.fillRect(moonX - 165, 0, 330, 225);
 
       ctx.save();
-      ctx.fillStyle = '#f2fcff';
-      ctx.shadowColor = 'rgba(200, 245, 255, 0.85)';
+      ctx.fillStyle = theme.moon;
+      ctx.shadowColor = theme.halo;
       ctx.shadowBlur = 24;
       ctx.beginPath();
-      ctx.arc(moonX, moonY, 22, 0, Math.PI * 2);
+      ctx.arc(moonX, moonY, theme.moonR, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
