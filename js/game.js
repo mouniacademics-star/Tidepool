@@ -406,6 +406,37 @@
       this.ui.hudScore.textContent = String(this.score);
       this.ui.hudLives.textContent =
         '♥'.repeat(Math.max(0, this.lives)) + '♡'.repeat(Math.max(0, Tidepool.CONFIG.MAX_LIVES - this.lives));
+
+      if (this.survey && this.ui.hudTimer) {
+        const secs = this.survey.levelTimer;
+        this.ui.hudTimer.textContent = secs !== null && secs !== undefined ? `${Math.ceil(secs)}s` : '∞';
+        this.ui.hudEnergy.textContent = `${Math.max(0, Math.round(this.survey.energy !== undefined ? this.survey.energy : 100))}%`;
+        const budget = this.survey.viaductBudget;
+        const built = this.survey.viaducts.length;
+        this.ui.hudViaducts.textContent = String(built);
+        this.ui.hudResources.textContent = Number.isFinite(budget) ? String(Math.max(0, budget - built)) : '∞';
+
+        const activeT = this.survey.theodolites[this.survey.activeTheodolite];
+        if (activeT) {
+          const stateText =
+            activeT.alignState === 'perfect' ? 'LOCK' : activeT.alignState === 'approx' ? 'NEAR' : `${(activeT.alignError || 0).toFixed(0)}°`;
+          this.ui.hudAccuracy.textContent = stateText;
+          this.ui.hudAccuracy.style.color =
+            activeT.alignState === 'perfect' ? '#2ee59d' : activeT.alignState === 'approx' ? '#ffd166' : '#ff6b7a';
+        }
+        this.ui.hudCombo.textContent = `x${Math.max(1, this.survey.combo || 1)}`;
+
+        if (this.survey.eddies && this.survey.eddies.length > 0) {
+          const arrows = this.survey.eddies.map((e) => {
+            const a = Math.atan2(e.dirY, e.dirX);
+            const dirs = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+            return dirs[(Math.round((a / Math.PI) * 4) + 8) % 8];
+          });
+          this.ui.hudEddies.textContent = arrows.join(' ');
+        } else {
+          this.ui.hudEddies.textContent = 'CALM';
+        }
+      }
     }
 
     showMenuOverlay() {
@@ -479,6 +510,7 @@
 
       this.particles.update(dt, this.time);
       this.survey.update(dt);
+      this.updateHUD();
 
       if (this.mode !== 'playing') return;
 
