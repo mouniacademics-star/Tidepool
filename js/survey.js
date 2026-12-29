@@ -106,8 +106,25 @@
         this.levelTimer = 90;
         this.combo = 0;
         this.comboTimer = 0;
+      } else if (index === 2) {
+        // Level 3: 4 nodes, 3 viaducts, moving eddies, temporary route blockages, 75-second timer
+        this.nodes = [
+          { id: 0, x: 185, y: 310, type: 'start', label: 'S1' },
+          { id: 1, x: 385, y: 205, type: 'energy', label: 'E1' },
+          { id: 2, x: 565, y: 365, type: 'special', label: 'X1' },
+          { id: 3, x: 775, y: 270, type: 'destination', label: 'D1' },
+        ];
+        this.eddies = [
+          { x: 300, y: 280, baseX: 300, baseY: 280, r: 34, ampX: 55, ampY: 105, speed: 0.95, phase: 0, dirX: 0, dirY: 1 },
+          { x: 645, y: 300, baseX: 645, baseY: 300, r: 34, ampX: 75, ampY: 95, speed: 1.05, phase: 1.5, dirX: 1, dirY: 0 },
+        ];
+        this.crystals = [];
+        this.viaductBudget = 3;
+        this.levelTimer = 75;
+        this.combo = 0;
+        this.comboTimer = 0;
       } else {
-        // Levels 3–5: Full survey network with patrolling moon-tide eddies
+        // Levels 4–5: Full survey network with patrolling moon-tide eddies
         this.nodes = [
           { id: 0, x: 185, y: 315, type: 'start', label: 'S1' },
           { id: 1, x: 350, y: 245, type: 'energy', label: 'E1' },
@@ -468,8 +485,8 @@
         ctx.restore();
       }
 
-      // Level 2 Status Bar (90s timer, 2-viaduct budget, crystals & combo multiplier)
-      if (this.levelIndex === 1) {
+      // Level 2 & 3 Status Bar (timer, viaduct budget, combo multiplier)
+      if (this.levelIndex === 1 || this.levelIndex === 2) {
         const secs = Math.ceil(this.levelTimer || 0);
         const rem = Math.max(0, (this.viaductBudget || 2) - this.viaducts.length);
         const label = `⏱ ${secs}s   |   Viaducts: ${rem}/${this.viaductBudget}   |   Combo: x${Math.max(1, this.combo || 1)}`;
