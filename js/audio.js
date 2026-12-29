@@ -50,32 +50,92 @@
       return this.musicEnabled;
     }
 
+    setLevelTheme(levelIndex) {
+      this.levelTheme = levelIndex % 5;
+      if (this.musicEnabled && this.musicTimer) {
+        this.stopMusic();
+        this.startMusic();
+      }
+    }
+
+    startOceanAmbience() {
+      const ctx = this.ensureContext();
+      if (!ctx || this.oceanNode) return;
+      const bufferSize = ctx.sampleRate * 2;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.25;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      noise.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 340;
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0.04 * this.volume;
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start();
+      this.oceanNode = noise;
+      this.oceanGain = gain;
+    }
+
+    stopOceanAmbience() {
+      if (this.oceanNode) {
+        try {
+          this.oceanNode.stop();
+        } catch (err) {}
+        this.oceanNode = null;
+        this.oceanGain = null;
+      }
+    }
+
     startMusic() {
       if (!this.musicEnabled || this.musicTimer) return;
-      const notes = [261.63, 329.63, 392.0, 493.88, 392.0, 329.63, 293.66, 392.0];
+      this.startOceanAmbience();
+      const themes = [
+        [261.63, 329.63, 392.0, 493.88, 392.0, 329.63], // L1: Calm major shallows
+        [293.66, 349.23, 440.0, 523.25, 440.0, 349.23], // L2: Coral emerald
+        [246.94, 329.63, 369.99, 493.88, 369.99, 329.63], // L3: Riptide tension
+        [220.0, 261.63, 329.63, 392.0, 329.63, 261.63], // L4: Jellyfish lagoon minor
+        [196.0, 233.08, 293.66, 349.23, 392.0, 293.66], // L5: Abyssal suspense
+      ];
+      const notes = themes[this.levelTheme || 0] || themes[0];
+      const tempos = [700, 620, 560, 520, 440];
+      const interval = tempos[this.levelTheme || 0] || 650;
+
       const tick = () => {
         if (!this.musicEnabled) return;
         const ctx = this.ensureContext();
+        if (this.oceanGain) {
+          this.oceanGain.gain.value = 0.04 * this.volume;
+        }
         if (ctx && this.volume > 0.01) {
           const freq = notes[this.musicStep % notes.length];
           this.musicStep += 1;
           const now = ctx.currentTime;
           const osc = ctx.createOscillator();
           const vol = ctx.createGain();
-          osc.type = 'sine';
+          osc.type = this.levelTheme >= 3 ? 'triangle' : 'sine';
           osc.frequency.setValueAtTime(freq, now);
-          const g = 0.045 * this.volume;
+          const g = 0.042 * this.volume;
           vol.gain.setValueAtTime(0.0001, now);
-          vol.gain.linearRampToValueAtTime(g, now + 0.08);
-          vol.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+          vol.gain.linearRampToValueAtTime(g, now + 0.07);
+          vol.gain.exponentialRampToValueAtTime(0.0001, now + 0.58);
           osc.connect(vol);
           vol.connect(ctx.destination);
           osc.start(now);
-          osc.stop(now + 0.7);
+          osc.stop(now + 0.62);
         }
       };
       tick();
-      this.musicTimer = setInterval(tick, 680);
+      this.musicTimer = setInterval(tick, interval);
     }
 
     stopMusic() {
@@ -83,6 +143,16 @@
         clearInterval(this.musicTimer);
         this.musicTimer = null;
       }
+      this.stopOceanAmbience();
+    }
+
+    playDefeat() {
+      const notes = [329.63, 293.66, 261.63, 196.0];
+      notes.forEach((freq, i) => {
+        setTimeout(() => {
+          this.playTone({ type: 'sawtooth', startFreq: freq, endFreq: freq * 0.94, duration: 0.24, gain: 0.08 });
+        }, i * 110);
+      });
     }
 
     playTone({ type = 'sine', startFreq = 440, endFreq = 440, duration = 0.12, gain = 0.12 }) {

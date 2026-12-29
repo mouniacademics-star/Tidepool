@@ -334,6 +334,7 @@
       }));
       this.player.reset(lvl.spawn.x, lvl.spawn.y);
       this.survey.configureForLevel(index);
+      this.sound.setLevelTheme(index);
       this.goalUnlocked = this.pearls.length === 0;
       this.shake = 0;
       this.input.clear();
@@ -403,6 +404,7 @@
       this.updateHUD();
 
       if (this.lives <= 0) {
+        this.sound.playDefeat();
         this.showGameOverOverlay();
       } else {
         const lvl = Tidepool.LEVELS[this.levelIndex];
