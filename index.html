@@ -32,6 +32,9 @@
         <div class="hud-pill" title="Hearts">
           <span id="hud-lives" class="hud-hearts" aria-label="Lives">♥♥♥</span>
         </div>
+        <button id="btn-connect-bridge" class="icon-btn" type="button" title="Connect Bridge (V)" aria-label="Connect Bridge">⚡</button>
+        <button id="btn-reset-align" class="icon-btn" type="button" title="Reset Alignment" aria-label="Reset Alignment">⌖</button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause Game (P)" aria-label="Pause Game">⏸</button>
         <button id="btn-menu" class="icon-btn" type="button" title="Main Menu" aria-label="Main Menu">☰</button>
         <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
         <button id="btn-restart" class="icon-btn" type="button" title="Restart Level" aria-label="Restart Level">↺</button>
@@ -129,7 +132,19 @@
           </div>
         </div>
 
-        <!-- 5. Status / Result View (Level Clear, Game Over, Victory, Exit) -->
+        <!-- 5. Pause View -->
+        <div id="view-pause" class="overlay-card sub-card hidden">
+          <div class="badge">PAUSED</div>
+          <h2>Game Paused</h2>
+          <div class="menu-buttons">
+            <button id="btn-resume" class="menu-btn menu-btn-primary" type="button">▶ Resume</button>
+            <button id="btn-pause-restart" class="menu-btn" type="button">↺ Restart</button>
+            <button id="btn-pause-levels" class="menu-btn" type="button">🗺️ Level Selection</button>
+            <button id="btn-pause-menu" class="menu-btn" type="button">☰ Main Menu</button>
+          </div>
+        </div>
+
+        <!-- 6. Status / Result View (Level Clear, Game Over, Victory, Exit) -->
         <div id="view-status" class="overlay-card sub-card hidden">
           <div id="overlay-badge" class="badge">LEVEL CLEAR</div>
           <h1 id="overlay-title">Tidepool</h1>

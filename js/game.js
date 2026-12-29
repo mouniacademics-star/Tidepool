@@ -93,6 +93,7 @@
         levels: this.ui.viewLevels,
         instructions: this.ui.viewInstructions,
         settings: this.ui.viewSettings,
+        pause: this.ui.viewPause,
         status: this.ui.viewStatus,
       };
       Object.entries(views).forEach(([key, el]) => {
@@ -245,6 +246,58 @@
       });
 
       // HUD buttons
+      if (this.ui.btnConnectBridge) {
+        this.ui.btnConnectBridge.addEventListener('click', () => {
+          this.sound.ensureContext();
+          this.survey.constructViaduct();
+        });
+      }
+      if (this.ui.btnResetAlign) {
+        this.ui.btnResetAlign.addEventListener('click', () => {
+          this.sound.ensureContext();
+          this.survey.resetAlignment();
+        });
+      }
+      if (this.ui.btnPause) {
+        this.ui.btnPause.addEventListener('click', () => {
+          if (this.mode === 'playing') {
+            this.mode = 'paused';
+            this.sound.playClick();
+            this.setActiveView('pause');
+          } else if (this.mode === 'paused') {
+            this.mode = 'playing';
+            this.sound.playClick();
+            this.hideOverlay();
+          }
+        });
+      }
+      if (this.ui.btnResume) {
+        this.ui.btnResume.addEventListener('click', () => {
+          this.mode = 'playing';
+          this.sound.playClick();
+          this.hideOverlay();
+        });
+      }
+      if (this.ui.btnPauseRestart) {
+        this.ui.btnPauseRestart.addEventListener('click', () => {
+          this.loadLevel(this.levelIndex, false);
+          this.mode = 'playing';
+          this.hideOverlay();
+        });
+      }
+      if (this.ui.btnPauseLevels) {
+        this.ui.btnPauseLevels.addEventListener('click', () => {
+          this.sound.playClick();
+          this.renderLevelButtons();
+          this.setActiveView('levels');
+        });
+      }
+      if (this.ui.btnPauseMenu) {
+        this.ui.btnPauseMenu.addEventListener('click', () => {
+          this.sound.playClick();
+          this.showMenuOverlay();
+        });
+      }
       this.ui.btnMenu.addEventListener('click', () => {
         this.sound.playClick();
         this.showMenuOverlay();

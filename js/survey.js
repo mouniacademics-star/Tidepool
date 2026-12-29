@@ -259,6 +259,26 @@
       );
     }
 
+    resetAlignment() {
+      const defaults = [
+        { angle: 0.45, scope: 180 },
+        { angle: 2.65, scope: 180 },
+      ];
+      this.theodolites.forEach((t, idx) => {
+        const d = defaults[idx] || defaults[0];
+        t.angle = d.angle;
+        t.targetAngle = d.angle;
+        t.scope = d.scope;
+        t.targetScope = d.scope;
+        t.elevation = 0;
+        t.targetElevation = 0;
+        t.laserOn = false;
+      });
+      this.selectedNode = null;
+      this.prevNode = null;
+      this.sound.playClick();
+    }
+
     toggleLaser(id) {
       const t = this.theodolites[id];
       if (!t) return;
