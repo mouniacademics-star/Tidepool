@@ -353,6 +353,22 @@
         }
       }
 
+      // Collect Level 2 energy crystals & increment combo
+      if (this.survey.crystals) {
+        for (const c of this.survey.crystals) {
+          if (c.collected) continue;
+          if (Math.hypot(this.player.x - c.x, this.player.y - c.y) < this.player.radius + 14) {
+            c.collected = true;
+            this.survey.combo = (this.survey.combo || 0) + 1;
+            this.survey.comboTimer = 5.0;
+            this.score += 75 * this.survey.combo;
+            this.particles.burst(c.x, c.y, '#56f0ff', 14, 130);
+            this.sound.playPearl();
+            this.updateHUD();
+          }
+        }
+      }
+
       let remaining = 0;
       for (const p of this.pearls) {
         if (p.collected) continue;

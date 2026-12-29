@@ -86,8 +86,28 @@
           { id: 1, x: 700, y: 315, type: 'destination', label: 'D1' },
         ];
         this.eddies = [];
+      } else if (index === 1) {
+        // Level 2: 3 nodes, 2 viaducts max, collectible energy crystals, basic combos, 90-second timer
+        this.nodes = [
+          { id: 0, x: 200, y: 315, type: 'start', label: 'S1' },
+          { id: 1, x: 480, y: 235, type: 'energy', label: 'E1' },
+          { id: 2, x: 760, y: 315, type: 'destination', label: 'D1' },
+        ];
+        this.eddies = [
+          { x: 340, y: 295, baseX: 340, baseY: 295, r: 28, ampX: 0, ampY: 85, speed: 0.75, phase: 0, dirX: 0, dirY: 1 },
+        ];
+        this.crystals = [
+          { x: 335, y: 215, collected: false },
+          { x: 480, y: 155, collected: false },
+          { x: 625, y: 215, collected: false },
+          { x: 480, y: 365, collected: false },
+        ];
+        this.viaductBudget = 2;
+        this.levelTimer = 90;
+        this.combo = 0;
+        this.comboTimer = 0;
       } else {
-        // Levels 2–5: Full survey network with patrolling moon-tide eddies
+        // Levels 3–5: Full survey network with patrolling moon-tide eddies
         this.nodes = [
           { id: 0, x: 185, y: 315, type: 'start', label: 'S1' },
           { id: 1, x: 350, y: 245, type: 'energy', label: 'E1' },
@@ -99,6 +119,11 @@
           { x: 350, y: 310, baseX: 350, baseY: 310, r: 34, ampX: 0, ampY: 115, speed: 0.9, phase: 0, dirX: 0, dirY: 1 },
           { x: 605, y: 335, baseX: 605, baseY: 335, r: 32, ampX: 85, ampY: 45, speed: 0.75, phase: 1.8, dirX: 1, dirY: 0.5 },
         ];
+        this.crystals = [];
+        this.viaductBudget = Infinity;
+        this.levelTimer = null;
+        this.combo = 0;
+        this.comboTimer = 0;
       }
     }
 
@@ -239,6 +264,13 @@
       const exists = this.viaducts.some((v) => v.a === a && v.b === b);
       if (exists) return;
 
+      // Enforce limited viaduct resource budget on Level 2
+      if (this.viaducts.length >= (this.viaductBudget || Infinity)) {
+        this.blockedMsgTimer = 1.4;
+        this.sound.playHit();
+        return;
+      }
+
       const nA = this.nodes[a];
       const nB = this.nodes[b];
       const blocker = this.isSegmentBlocked(nA.x, nA.y, nB.x, nB.y);
@@ -250,6 +282,8 @@
       }
 
       this.viaducts.push({ a, b, progress: 0 });
+      this.combo = (this.combo || 0) + 1;
+      this.comboTimer = 5.0;
       this.particles.burst((nA.x + nB.x) / 2, (nA.y + nB.y) / 2, '#ffd166', 16, 110);
       this.sound.playUnlock();
     }
@@ -309,6 +343,13 @@
 
       // Move & recede moon-tide eddies
       this.blockedMsgTimer = Math.max(0, this.blockedMsgTimer - dt);
+      if (this.levelTimer !== null && this.levelTimer !== undefined) {
+        this.levelTimer = Math.max(0, this.levelTimer - dt);
+      }
+      if (this.comboTimer > 0) {
+        this.comboTimer -= dt;
+        if (this.comboTimer <= 0) this.combo = 0;
+      }
       const tNow = performance.now() / 1000;
       for (const e of this.eddies) {
         const s = Math.sin(tNow * e.speed + e.phase);
@@ -425,6 +466,48 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(guide, 480, 30);
         ctx.restore();
+      }
+
+      // Level 2 Status Bar (90s timer, 2-viaduct budget, crystals & combo multiplier)
+      if (this.levelIndex === 1) {
+        const secs = Math.ceil(this.levelTimer || 0);
+        const rem = Math.max(0, (this.viaductBudget || 2) - this.viaducts.length);
+        const label = `⏱ ${secs}s   |   Viaducts: ${rem}/${this.viaductBudget}   |   Combo: x${Math.max(1, this.combo || 1)}`;
+        ctx.save();
+        ctx.fillStyle = secs <= 15 ? 'rgba(65, 18, 28, 0.88)' : 'rgba(4, 28, 40, 0.86)';
+        ctx.strokeStyle = secs <= 15 ? '#ff6b7a' : '#ffd166';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(280, 16, 400, 28);
+        ctx.strokeRect(280, 16, 400, 28);
+        ctx.fillStyle = secs <= 15 ? '#ffd6dc' : '#fff4cc';
+        ctx.font = 'bold 12px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 480, 30);
+        ctx.restore();
+      }
+
+      // Collectible Energy Crystals
+      if (this.crystals && this.crystals.length > 0) {
+        for (const c of this.crystals) {
+          if (c.collected) continue;
+          const bob = Math.sin(time * 3.8 + c.x * 0.04) * 4;
+          ctx.save();
+          ctx.translate(c.x, c.y + bob);
+          ctx.rotate(Math.sin(time * 2 + c.x) * 0.15);
+          ctx.fillStyle = '#56f0ff';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -12);
+          ctx.lineTo(8, 0);
+          ctx.lineTo(0, 12);
+          ctx.lineTo(-8, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
       // Temporary route-blocked banner
