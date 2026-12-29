@@ -236,15 +236,18 @@
         ctx.restore();
       }
 
-      // 3. Theodolites, Scopes & Laser Beams
+      // 3. Animated Theodolite Instruments (rotating base, transit scope, angle readout, laser & gears)
       for (const t of this.theodolites) {
         const active = t.id === this.activeTheodolite;
         const tx = t.x + Math.cos(t.angle) * t.scope;
         const ty = t.y + Math.sin(t.angle) * t.scope;
+        const deg = Math.round((((t.angle * 180) / Math.PI) % 360 + 360) % 360);
+        const degLabel = String(deg).padStart(3, '0') + '°';
+        const scopeLen = 14 + ((t.scope - 80) / 380) * 14;
 
         ctx.save();
-        // Scope cone
-        ctx.strokeStyle = active ? 'rgba(60, 230, 212, 0.35)' : 'rgba(160, 220, 230, 0.18)';
+        // Scope sightline & angular arc
+        ctx.strokeStyle = active ? 'rgba(60, 230, 212, 0.35)' : 'rgba(160, 220, 230, 0.16)';
         ctx.lineWidth = 1.5;
         ctx.setLineDash([5, 5]);
         ctx.beginPath();
@@ -253,42 +256,120 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Active Laser Beam
+        // Compass arc showing rotation from 0°
+        ctx.strokeStyle = active ? 'rgba(255, 209, 102, 0.5)' : 'rgba(160, 220, 230, 0.2)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, 26, 0, t.angle, t.angle < 0);
+        ctx.stroke();
+
+        // Glowing Laser Pointer Beam + traveling energy pulses
         if (t.laserOn) {
-          ctx.strokeStyle = 'rgba(255, 85, 110, 0.4)';
-          ctx.lineWidth = 7;
+          const pulse = 0.75 + Math.sin(time * 12 + t.id) * 0.25;
+          ctx.strokeStyle = `rgba(255, 70, 105, ${0.32 * pulse})`;
+          ctx.lineWidth = 9;
           ctx.beginPath();
           ctx.moveTo(t.x, t.y);
           ctx.lineTo(tx, ty);
           ctx.stroke();
 
           ctx.strokeStyle = '#ff6b81';
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 2.2;
           ctx.beginPath();
           ctx.moveTo(t.x, t.y);
           ctx.lineTo(tx, ty);
           ctx.stroke();
 
-          ctx.fillStyle = '#fff0f3';
+          // Traveling laser pulse dot
+          const travel = (time * 1.4 + t.id * 0.5) % 1;
+          const px = t.x + (tx - t.x) * travel;
+          const py = t.y + (ty - t.y) * travel;
+          ctx.fillStyle = '#fff5f7';
           ctx.beginPath();
-          ctx.arc(tx, ty, 4, 0, Math.PI * 2);
+          ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Target reticle at beam endpoint
+          ctx.strokeStyle = '#ff8fa3';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(tx, ty, 7 + Math.sin(time * 8) * 1.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(tx, ty, 3, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Tripod & Theodolite body
+        // Tripod legs
+        ctx.strokeStyle = '#5c4028';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(t.x, t.y);
+        ctx.lineTo(t.x - 16, t.y + 20);
+        ctx.moveTo(t.x, t.y);
+        ctx.lineTo(t.x + 16, t.y + 20);
+        ctx.moveTo(t.x, t.y);
+        ctx.lineTo(t.x, t.y + 22);
+        ctx.stroke();
+
+        // Rotating Base Ring with Engraved Brass Ticks & Mechanical Gear Teeth
+        ctx.save();
         ctx.translate(t.x, t.y);
+        ctx.rotate(t.angle * 0.5);
+        ctx.fillStyle = active ? '#174857' : '#12303c';
+        ctx.strokeStyle = active ? '#ffd166' : '#789ba8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        for (let i = 0; i < 8; i++) {
+          const a = (Math.PI * 2 * i) / 8;
+          ctx.fillStyle = active ? '#ffd166' : '#789ba8';
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * 15, Math.sin(a) * 15, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Inner Rotating Turret & Adjustable Transit Scope
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        ctx.rotate(t.angle);
+
+        // Turret housing
         ctx.fillStyle = active ? '#3ce6d4' : '#6c92a0';
         ctx.strokeStyle = '#062633';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // Rotating barrel
-        ctx.rotate(t.angle);
-        ctx.fillStyle = '#ffd166';
-        ctx.fillRect(4, -3.5, 16, 7);
+        // Telescoping transit scope barrel
+        ctx.fillStyle = '#c89b3c';
+        ctx.fillRect(2, -4.5, scopeLen * 0.65, 9);
+        ctx.fillStyle = '#ffd98a';
+        ctx.fillRect(scopeLen * 0.55, -3.2, scopeLen * 0.55, 6.4);
+        // Glass objective lens with glint
+        ctx.fillStyle = t.laserOn ? '#ff6b81' : '#b8fff8';
+        ctx.fillRect(scopeLen * 1.08, -3.6, 3.2, 7.2);
+        ctx.restore();
+
+        // Crisp Angular Readout Badge
+        ctx.fillStyle = 'rgba(4, 24, 34, 0.85)';
+        ctx.strokeStyle = active ? '#3ce6d4' : 'rgba(130, 200, 215, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(t.x - 22, t.y - 38, 44, 15);
+        ctx.strokeRect(t.x - 22, t.y - 38, 44, 15);
+        ctx.fillStyle = active ? '#eefcf9' : '#9ecad4';
+        ctx.font = 'bold 10px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(degLabel, t.x, t.y - 30.5);
+
         ctx.restore();
       }
     }
