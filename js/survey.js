@@ -147,21 +147,29 @@
         this.combo = 0;
         this.comboTimer = 0;
       } else {
-        // Level 5: Grand finale full survey network
+        // Level 5 (Finale): 6 nodes, 5 viaducts, 4 powerful eddies, limited energy, combos, 50-second timer
         this.nodes = [
-          { id: 0, x: 185, y: 315, type: 'start', label: 'S1' },
-          { id: 1, x: 350, y: 245, type: 'energy', label: 'E1' },
-          { id: 2, x: 480, y: 365, type: 'special', label: 'X1' },
-          { id: 3, x: 615, y: 255, type: 'energy', label: 'E2' },
-          { id: 4, x: 775, y: 320, type: 'destination', label: 'D1' },
+          { id: 0, x: 150, y: 315, type: 'start', label: 'S1' },
+          { id: 1, x: 290, y: 175, type: 'energy', label: 'E1' },
+          { id: 2, x: 425, y: 395, type: 'special', label: 'X1' },
+          { id: 3, x: 545, y: 165, type: 'energy', label: 'E2' },
+          { id: 4, x: 675, y: 385, type: 'special', label: 'X2' },
+          { id: 5, x: 815, y: 270, type: 'destination', label: 'D1' },
         ];
         this.eddies = [
-          { x: 350, y: 310, baseX: 350, baseY: 310, r: 34, ampX: 0, ampY: 115, speed: 0.9, phase: 0, dirX: 0, dirY: 1 },
-          { x: 605, y: 335, baseX: 605, baseY: 335, r: 32, ampX: 85, ampY: 45, speed: 0.75, phase: 1.8, dirX: 1, dirY: 0.5 },
+          { x: 225, y: 245, baseX: 225, baseY: 245, r: 36, ampX: 40, ampY: 115, speed: 1.35, phase: 0, dirX: 0, dirY: 1 },
+          { x: 365, y: 285, baseX: 365, baseY: 285, r: 38, ampX: 55, ampY: 115, speed: 1.4, phase: 1.1, dirX: 1, dirY: 0 },
+          { x: 595, y: 275, baseX: 595, baseY: 275, r: 38, ampX: 60, ampY: 120, speed: 1.45, phase: 2.2, dirX: 0, dirY: -1 },
+          { x: 745, y: 315, baseX: 745, baseY: 315, r: 36, ampX: 45, ampY: 110, speed: 1.35, phase: 3.1, dirX: -1, dirY: 0 },
         ];
-        this.crystals = [];
-        this.viaductBudget = Infinity;
-        this.levelTimer = null;
+        this.crystals = [
+          { x: 290, y: 120, collected: false },
+          { x: 480, y: 270, collected: false },
+          { x: 545, y: 110, collected: false },
+        ];
+        this.viaductBudget = 5;
+        this.energy = 100;
+        this.levelTimer = 50;
         this.combo = 0;
         this.comboTimer = 0;
       }
@@ -324,6 +332,8 @@
       this.viaducts.push({ a, b, progress: 0 });
       if (this.levelIndex === 3) {
         this.energy = Math.max(0, (this.energy || 100) - 25);
+      } else if (this.levelIndex === 4) {
+        this.energy = Math.max(0, (this.energy || 100) - 20);
       }
       this.combo = (this.combo || 0) + 1;
       this.comboTimer = 5.0;
@@ -511,14 +521,16 @@
         ctx.restore();
       }
 
-      // Level 2, 3 & 4 Status Bar (timer, viaduct budget, energy / combo)
-      if (this.levelIndex === 1 || this.levelIndex === 2 || this.levelIndex === 3) {
+      // Level 2–5 Status Bar (timer, viaduct budget, energy & combo)
+      if (this.levelIndex >= 1) {
         const secs = Math.ceil(this.levelTimer || 0);
         const rem = Math.max(0, (this.viaductBudget || 2) - this.viaducts.length);
         const extra =
           this.levelIndex === 3
             ? `⚡ ${Math.max(0, Math.round(this.energy || 0))}%`
-            : `Combo: x${Math.max(1, this.combo || 1)}`;
+            : this.levelIndex === 4
+              ? `⚡ ${Math.max(0, Math.round(this.energy || 0))}% | x${Math.max(1, this.combo || 1)}`
+              : `Combo: x${Math.max(1, this.combo || 1)}`;
         const label = `⏱ ${secs}s   |   Viaducts: ${rem}/${this.viaductBudget}   |   ${extra}`;
         ctx.save();
         ctx.fillStyle = secs <= 15 ? 'rgba(65, 18, 28, 0.88)' : 'rgba(4, 28, 40, 0.86)';
