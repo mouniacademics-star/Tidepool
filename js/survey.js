@@ -55,6 +55,11 @@
         { id: 4, x: 775, y: 320, type: 'destination', label: 'D1' },
       ];
       this.viaducts = [];
+      this.eddies = [
+        { x: 350, y: 310, baseX: 350, baseY: 310, r: 34, ampX: 0, ampY: 115, speed: 0.9, phase: 0, dirX: 0, dirY: 1 },
+        { x: 605, y: 335, baseX: 605, baseY: 335, r: 32, ampX: 85, ampY: 45, speed: 0.75, phase: 1.8, dirX: 1, dirY: 0.5 },
+      ];
+      this.blockedMsgTimer = 0;
 
       this.activeTheodolite = 0;
       this.selectedNode = null;
@@ -178,6 +183,21 @@
       this.selectNode(next);
     }
 
+    isSegmentBlocked(x1, y1, x2, y2) {
+      const abx = x2 - x1;
+      const aby = y2 - y1;
+      const lenSq = abx * abx + aby * aby || 1;
+      for (const e of this.eddies) {
+        const t = Math.max(0, Math.min(1, ((e.x - x1) * abx + (e.y - y1) * aby) / lenSq));
+        const cx = x1 + abx * t;
+        const cy = y1 + aby * t;
+        if (Math.hypot(e.x - cx, e.y - cy) <= e.r + 4) {
+          return e;
+        }
+      }
+      return null;
+    }
+
     constructViaduct() {
       if (this.prevNode === null || this.selectedNode === null || this.prevNode === this.selectedNode) {
         return;
@@ -187,9 +207,17 @@
       const exists = this.viaducts.some((v) => v.a === a && v.b === b);
       if (exists) return;
 
-      this.viaducts.push({ a, b, progress: 0 });
       const nA = this.nodes[a];
       const nB = this.nodes[b];
+      const blocker = this.isSegmentBlocked(nA.x, nA.y, nB.x, nB.y);
+      if (blocker) {
+        this.blockedMsgTimer = 1.6;
+        this.particles.burst(blocker.x, blocker.y, '#ff6b7a', 14, 110);
+        this.sound.playHit();
+        return;
+      }
+
+      this.viaducts.push({ a, b, progress: 0 });
       this.particles.burst((nA.x + nB.x) / 2, (nA.y + nB.y) / 2, '#ffd166', 16, 110);
       this.sound.playUnlock();
     }
@@ -246,6 +274,19 @@
           v.progress = Math.min(1, v.progress + dt * 2.2);
         }
       }
+
+      // Move & recede moon-tide eddies
+      this.blockedMsgTimer = Math.max(0, this.blockedMsgTimer - dt);
+      const tNow = performance.now() / 1000;
+      for (const e of this.eddies) {
+        const s = Math.sin(tNow * e.speed + e.phase);
+        const c = Math.cos(tNow * e.speed + e.phase);
+        e.x = e.baseX + s * e.ampX;
+        e.y = e.baseY + s * e.ampY;
+        e.dirX = c * e.ampX;
+        e.dirY = c * e.ampY;
+        e.r = 28 + Math.sin(tNow * 1.4 + e.phase) * 7; // receding & swelling tide radius
+      }
     }
 
     /**
@@ -272,6 +313,79 @@
     }
 
     draw(ctx, time) {
+      // 0. Moving Receding Moon-Tide Eddies (warning rings & movement indicators)
+      for (const e of this.eddies) {
+        const warn = 0.55 + Math.sin(time * 7 + e.phase) * 0.35;
+        const moveAngle = Math.atan2(e.dirY, e.dirX);
+        ctx.save();
+        ctx.translate(e.x, e.y);
+
+        // Swirling vortex body
+        const vGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, e.r);
+        vGrad.addColorStop(0, 'rgba(6, 20, 38, 0.92)');
+        vGrad.addColorStop(0.55, 'rgba(20, 75, 110, 0.55)');
+        vGrad.addColorStop(1, 'rgba(130, 225, 255, 0)');
+        ctx.fillStyle = vGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rotating spiral arms
+        ctx.strokeStyle = 'rgba(155, 235, 255, 0.45)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          const start = time * 2.6 + (Math.PI * 2 * i) / 3;
+          ctx.arc(0, 0, e.r * 0.62, start, start + 1.25);
+          ctx.stroke();
+        }
+
+        // Pulsing warning ring
+        ctx.strokeStyle = `rgba(255, 107, 122, ${warn})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(0, 0, e.r + 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Movement direction indicator arrow
+        ctx.save();
+        ctx.rotate(moveAngle);
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(e.r + 6, -5);
+        ctx.lineTo(e.r + 13, 0);
+        ctx.lineTo(e.r + 6, 5);
+        ctx.stroke();
+        ctx.restore();
+
+        // Compact warning label
+        ctx.fillStyle = '#ff99a5';
+        ctx.font = 'bold 10px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('!', 0, 0.5);
+        ctx.restore();
+      }
+
+      // Temporary route-blocked banner
+      if (this.blockedMsgTimer > 0) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(65, 12, 22, 0.88)';
+        ctx.strokeStyle = '#ff6b7a';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(340, 18, 280, 28);
+        ctx.strokeRect(340, 18, 280, 28);
+        ctx.fillStyle = '#ffd6dc';
+        ctx.font = 'bold 12px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⚠ ROUTE BLOCKED BY MOON-TIDE EDDY', 480, 32);
+        ctx.restore();
+      }
+
       // 1. Animated Straight Laser Viaducts (glowing beams + traveling energy particles)
       for (let idx = 0; idx < this.viaducts.length; idx++) {
         const v = this.viaducts[idx];
