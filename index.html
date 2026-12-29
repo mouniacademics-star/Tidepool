@@ -32,6 +32,7 @@
         <div class="hud-pill" title="Hearts">
           <span id="hud-lives" class="hud-hearts" aria-label="Lives">♥♥♥</span>
         </div>
+        <button id="btn-menu" class="icon-btn" type="button" title="Main Menu" aria-label="Main Menu">☰</button>
         <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
         <button id="btn-restart" class="icon-btn" type="button" title="Restart Level" aria-label="Restart Level">↺</button>
       </div>
@@ -40,22 +41,103 @@
     <main class="stage-wrap">
       <canvas id="game-canvas" width="960" height="540" aria-label="Tidepool Game Canvas"></canvas>
 
-      <!-- Title / Overlay Screens -->
+      <!-- Animated Main Menu & Sub-Views Overlay -->
       <div id="overlay" class="overlay visible" role="dialog" aria-modal="true">
-        <div class="overlay-card">
-          <div id="overlay-badge" class="badge">5 LEVELS</div>
-          <h1 id="overlay-title">Tidepool</h1>
-          <p id="overlay-text">
-            Glide through sunlit coastal pools, gather every glowing pearl, dodge sea urchins &amp; jellyfish, and enter the Golden Shell to advance.
-          </p>
-          <div id="level-select" class="level-select" aria-label="Select Level"></div>
-          <div class="overlay-actions">
-            <button id="btn-primary" class="btn btn-primary" type="button">Play</button>
-            <button id="btn-secondary" class="btn btn-secondary hidden" type="button">Level Select</button>
+        <div class="menu-bubbles" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <!-- 1. Main Menu View -->
+        <div id="view-main" class="overlay-card menu-card">
+          <div class="badge pulse-badge">5 PLAYABLE LEVELS</div>
+          <h1 class="menu-title">Tidepool</h1>
+          <p class="menu-subtitle">Glide through sunlit pools, collect glowing pearls &amp; reach the Golden Shell.</p>
+
+          <nav class="menu-buttons" aria-label="Main Menu">
+            <button id="btn-play" class="menu-btn menu-btn-primary" type="button">
+              <span class="menu-btn-icon">▶</span> Play
+            </button>
+            <button id="btn-level-select" class="menu-btn" type="button">
+              <span class="menu-btn-icon">🗺️</span> Level Selection
+            </button>
+            <button id="btn-instructions" class="menu-btn" type="button">
+              <span class="menu-btn-icon">📖</span> Instructions
+            </button>
+            <button id="btn-settings" class="menu-btn" type="button">
+              <span class="menu-btn-icon">⚙️</span> Settings
+            </button>
+          </nav>
+
+          <div class="menu-quick-row">
+            <button id="btn-music-toggle" class="pill-toggle active" type="button" aria-pressed="true">
+              <span class="toggle-icon">🎵</span> Music: <strong id="music-state">ON</strong>
+            </button>
+            <button id="btn-sound-toggle" class="pill-toggle active" type="button" aria-pressed="true">
+              <span class="toggle-icon">🔊</span> Sound: <strong id="sound-state">ON</strong>
+            </button>
           </div>
-          <p class="controls-hint">
-            Move: <kbd>WASD</kbd> / <kbd>Arrows</kbd> &nbsp;·&nbsp; Dash: <kbd>Space</kbd> / <kbd>Shift</kbd> &nbsp;·&nbsp; Restart: <kbd>R</kbd>
-          </p>
+
+          <button id="btn-exit" class="menu-btn-exit" type="button">✕ Exit</button>
+        </div>
+
+        <!-- 2. Level Selection View -->
+        <div id="view-levels" class="overlay-card sub-card hidden">
+          <div class="badge">SELECT STAGE</div>
+          <h2>Level Selection</h2>
+          <div id="level-select" class="level-grid" aria-label="Select Level"></div>
+          <div class="overlay-actions">
+            <button id="btn-levels-back" class="btn btn-secondary" type="button">← Back</button>
+          </div>
+        </div>
+
+        <!-- 3. Instructions View -->
+        <div id="view-instructions" class="overlay-card sub-card hidden">
+          <div class="badge">HOW TO PLAY</div>
+          <h2>Instructions</h2>
+          <ul class="instructions-list">
+            <li><span class="inst-icon">🎮</span> Move with <kbd>WASD</kbd> or <kbd>Arrow Keys</kbd> (or touch D-pad on mobile).</li>
+            <li><span class="inst-icon">💨</span> Press <kbd>Space</kbd> or <kbd>Shift</kbd> to <strong>Dash</strong> past jellyfish &amp; riptides.</li>
+            <li><span class="inst-icon">🫧</span> Collect <strong>every pearl</strong> in the pool to unlock the Golden Shell.</li>
+            <li><span class="inst-icon">⚠️</span> Avoid purple <strong>Sea Urchins</strong> and patrolling <strong>Jellyfish</strong>.</li>
+            <li><span class="inst-icon">↺</span> Press <kbd>R</kbd> anytime to quickly restart the current level.</li>
+          </ul>
+          <div class="overlay-actions">
+            <button id="btn-instructions-back" class="btn btn-primary" type="button">Got It</button>
+          </div>
+        </div>
+
+        <!-- 4. Settings View -->
+        <div id="view-settings" class="overlay-card sub-card hidden">
+          <div class="badge">PREFERENCES</div>
+          <h2>Settings</h2>
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>🎵 Background Music</span>
+              <input id="chk-music" type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>🔊 Sound Effects</span>
+              <input id="chk-sound" type="checkbox" checked />
+            </label>
+            <label class="setting-row setting-range">
+              <span>🎚️ Master Volume <strong id="volume-value">70%</strong></span>
+              <input id="rng-volume" type="range" min="0" max="100" value="70" />
+            </label>
+          </div>
+          <div class="overlay-actions">
+            <button id="btn-settings-back" class="btn btn-primary" type="button">Save &amp; Back</button>
+          </div>
+        </div>
+
+        <!-- 5. Status / Result View (Level Clear, Game Over, Victory, Exit) -->
+        <div id="view-status" class="overlay-card sub-card hidden">
+          <div id="overlay-badge" class="badge">LEVEL CLEAR</div>
+          <h1 id="overlay-title">Tidepool</h1>
+          <p id="overlay-text"></p>
+          <div class="overlay-actions">
+            <button id="btn-primary" class="btn btn-primary" type="button">Continue</button>
+            <button id="btn-secondary" class="btn btn-secondary" type="button">Main Menu</button>
+          </div>
         </div>
       </div>
 

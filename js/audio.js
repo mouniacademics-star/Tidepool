@@ -6,11 +6,14 @@
   class SoundEngine {
     constructor() {
       this.ctx = null;
-      this.muted = false;
+      this.sfxEnabled = true;
+      this.musicEnabled = true;
+      this.volume = 0.7;
+      this.musicTimer = null;
+      this.musicStep = 0;
     }
 
     ensureContext() {
-      if (this.muted) return null;
       if (!this.ctx) {
         const AudioCtx = global.AudioContext || global.webkitAudioContext;
         if (AudioCtx) {
@@ -23,14 +26,72 @@
       return this.ctx;
     }
 
+    setVolume(value) {
+      this.volume = Math.max(0, Math.min(1, value));
+    }
+
     toggleMute() {
-      this.muted = !this.muted;
-      return this.muted;
+      this.sfxEnabled = !this.sfxEnabled;
+      return !this.sfxEnabled;
+    }
+
+    toggleSfx() {
+      this.sfxEnabled = !this.sfxEnabled;
+      return this.sfxEnabled;
+    }
+
+    toggleMusic() {
+      this.musicEnabled = !this.musicEnabled;
+      if (this.musicEnabled) {
+        this.startMusic();
+      } else {
+        this.stopMusic();
+      }
+      return this.musicEnabled;
+    }
+
+    startMusic() {
+      if (!this.musicEnabled || this.musicTimer) return;
+      const notes = [261.63, 329.63, 392.0, 493.88, 392.0, 329.63, 293.66, 392.0];
+      const tick = () => {
+        if (!this.musicEnabled) return;
+        const ctx = this.ensureContext();
+        if (ctx && this.volume > 0.01) {
+          const freq = notes[this.musicStep % notes.length];
+          this.musicStep += 1;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const vol = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          const g = 0.045 * this.volume;
+          vol.gain.setValueAtTime(0.0001, now);
+          vol.gain.linearRampToValueAtTime(g, now + 0.08);
+          vol.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+          osc.connect(vol);
+          vol.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.7);
+        }
+      };
+      tick();
+      this.musicTimer = setInterval(tick, 680);
+    }
+
+    stopMusic() {
+      if (this.musicTimer) {
+        clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
     }
 
     playTone({ type = 'sine', startFreq = 440, endFreq = 440, duration = 0.12, gain = 0.12 }) {
+      if (!this.sfxEnabled) return;
       const ctx = this.ensureContext();
       if (!ctx) return;
+
+      const scaledGain = gain * this.volume;
+      if (scaledGain <= 0.001) return;
 
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
@@ -43,13 +104,17 @@
       }
 
       vol.gain.setValueAtTime(0.001, now);
-      vol.gain.linearRampToValueAtTime(gain, now + 0.015);
+      vol.gain.linearRampToValueAtTime(scaledGain, now + 0.015);
       vol.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       osc.connect(vol);
       vol.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + duration + 0.02);
+    }
+
+    playClick() {
+      this.playTone({ type: 'sine', startFreq: 620, endFreq: 760, duration: 0.06, gain: 0.06 });
     }
 
     playPearl() {

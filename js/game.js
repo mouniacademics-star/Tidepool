@@ -16,7 +16,7 @@
         }
       });
 
-      this.mode = 'menu'; // 'menu' | 'playing' | 'levelClear' | 'gameOver' | 'victory'
+      this.mode = 'menu'; // 'menu' | 'playing' | 'levelClear' | 'gameOver' | 'victory' | 'exit'
       this.levelIndex = 0;
       this.score = 0;
       this.lives = Tidepool.CONFIG.MAX_LIVES;
@@ -31,22 +31,155 @@
       this.player = new Tidepool.Player(0, 0);
 
       this.bindUI();
+      this.syncAudioUI();
       this.loadLevel(0, true);
       this.showMenuOverlay();
       this.loop = this.loop.bind(this);
       requestAnimationFrame(this.loop);
     }
 
+    setActiveView(viewName) {
+      const views = {
+        main: this.ui.viewMain,
+        levels: this.ui.viewLevels,
+        instructions: this.ui.viewInstructions,
+        settings: this.ui.viewSettings,
+        status: this.ui.viewStatus,
+      };
+      Object.entries(views).forEach(([key, el]) => {
+        if (!el) return;
+        el.classList.toggle('hidden', key !== viewName);
+      });
+      this.ui.overlay.classList.add('visible');
+    }
+
+    syncAudioUI() {
+      const musicOn = this.sound.musicEnabled;
+      const sfxOn = this.sound.sfxEnabled;
+      const volPct = Math.round(this.sound.volume * 100);
+
+      this.ui.musicState.textContent = musicOn ? 'ON' : 'OFF';
+      this.ui.btnMusicToggle.classList.toggle('active', musicOn);
+      this.ui.btnMusicToggle.setAttribute('aria-pressed', String(musicOn));
+
+      this.ui.soundState.textContent = sfxOn ? 'ON' : 'OFF';
+      this.ui.btnSoundToggle.classList.toggle('active', sfxOn);
+      this.ui.btnSoundToggle.setAttribute('aria-pressed', String(sfxOn));
+      this.ui.btnMute.textContent = sfxOn ? '🔊' : '🔇';
+
+      this.ui.chkMusic.checked = musicOn;
+      this.ui.chkSound.checked = sfxOn;
+      this.ui.rngVolume.value = String(volPct);
+      this.ui.volumeValue.textContent = `${volPct}%`;
+    }
+
     bindUI() {
+      // Main menu buttons
+      this.ui.btnPlay.addEventListener('click', () => {
+        this.sound.ensureContext();
+        this.sound.playClick();
+        if (this.sound.musicEnabled) this.sound.startMusic();
+        this.score = 0;
+        this.loadLevel(this.levelIndex, true);
+        this.mode = 'playing';
+        this.hideOverlay();
+      });
+
+      this.ui.btnLevelSelect.addEventListener('click', () => {
+        this.sound.playClick();
+        this.renderLevelButtons();
+        this.setActiveView('levels');
+      });
+
+      this.ui.btnInstructions.addEventListener('click', () => {
+        this.sound.playClick();
+        this.setActiveView('instructions');
+      });
+
+      this.ui.btnSettings.addEventListener('click', () => {
+        this.sound.playClick();
+        this.syncAudioUI();
+        this.setActiveView('settings');
+      });
+
+      this.ui.btnExit.addEventListener('click', () => {
+        this.sound.playClick();
+        this.sound.stopMusic();
+        this.mode = 'exit';
+        this.ui.badge.textContent = 'THANKS FOR PLAYING';
+        this.ui.title.textContent = 'See You Soon!';
+        this.ui.text.textContent = 'You can safely close this browser tab, or return to the Tidepool menu.';
+        this.ui.btnPrimary.textContent = 'Return to Menu';
+        this.ui.btnSecondary.classList.add('hidden');
+        this.setActiveView('status');
+      });
+
+      // Back buttons for sub-views
+      this.ui.btnLevelsBack.addEventListener('click', () => {
+        this.sound.playClick();
+        this.showMenuOverlay();
+      });
+      this.ui.btnInstructionsBack.addEventListener('click', () => {
+        this.sound.playClick();
+        this.showMenuOverlay();
+      });
+      this.ui.btnSettingsBack.addEventListener('click', () => {
+        this.sound.playClick();
+        this.showMenuOverlay();
+      });
+
+      // Music & Sound quick toggles on Main Menu
+      this.ui.btnMusicToggle.addEventListener('click', () => {
+        this.sound.ensureContext();
+        this.sound.toggleMusic();
+        this.sound.playClick();
+        this.syncAudioUI();
+      });
+
+      this.ui.btnSoundToggle.addEventListener('click', () => {
+        this.sound.ensureContext();
+        const enabled = this.sound.toggleSfx();
+        if (enabled) this.sound.playClick();
+        this.syncAudioUI();
+      });
+
+      // Settings controls
+      this.ui.chkMusic.addEventListener('change', () => {
+        this.sound.ensureContext();
+        if (this.ui.chkMusic.checked !== this.sound.musicEnabled) {
+          this.sound.toggleMusic();
+        }
+        this.syncAudioUI();
+      });
+
+      this.ui.chkSound.addEventListener('change', () => {
+        this.sound.ensureContext();
+        if (this.ui.chkSound.checked !== this.sound.sfxEnabled) {
+          this.sound.toggleSfx();
+        }
+        this.syncAudioUI();
+      });
+
+      this.ui.rngVolume.addEventListener('input', () => {
+        const val = Number(this.ui.rngVolume.value) / 100;
+        this.sound.setVolume(val);
+        this.ui.volumeValue.textContent = `${this.ui.rngVolume.value}%`;
+      });
+
+      // Status view buttons
       this.ui.btnPrimary.addEventListener('click', () => {
         this.sound.ensureContext();
-        if (this.mode === 'menu' || this.mode === 'gameOver' || this.mode === 'victory') {
-          if (this.mode !== 'menu') {
+        this.sound.playClick();
+        if (this.mode === 'exit') {
+          this.showMenuOverlay();
+          return;
+        }
+        if (this.mode === 'gameOver' || this.mode === 'victory') {
+          if (this.mode === 'victory') {
             this.score = 0;
-            this.lives = Tidepool.CONFIG.MAX_LIVES;
-            if (this.mode === 'victory') this.levelIndex = 0;
+            this.levelIndex = 0;
           }
-          this.loadLevel(this.levelIndex, this.mode === 'gameOver');
+          this.loadLevel(this.levelIndex, true);
           this.mode = 'playing';
           this.hideOverlay();
         } else if (this.mode === 'levelClear') {
@@ -58,12 +191,20 @@
       });
 
       this.ui.btnSecondary.addEventListener('click', () => {
+        this.sound.playClick();
+        this.showMenuOverlay();
+      });
+
+      // HUD buttons
+      this.ui.btnMenu.addEventListener('click', () => {
+        this.sound.playClick();
         this.showMenuOverlay();
       });
 
       this.ui.btnMute.addEventListener('click', () => {
-        const muted = this.sound.toggleMute();
-        this.ui.btnMute.textContent = muted ? '🔇' : '🔊';
+        this.sound.ensureContext();
+        this.sound.toggleSfx();
+        this.syncAudioUI();
       });
 
       this.ui.btnRestart.addEventListener('click', () => {
@@ -77,20 +218,21 @@
       const container = this.ui.levelSelect;
       container.innerHTML = '';
       Tidepool.LEVELS.forEach((lvl, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'level-btn';
-        if (idx === this.levelIndex) btn.classList.add('active');
-        if (this.completedLevels.has(idx)) btn.classList.add('completed');
-        btn.textContent = String(idx + 1);
-        btn.title = lvl.name;
-        btn.addEventListener('click', () => {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'level-tile';
+        if (this.completedLevels.has(idx)) tile.classList.add('completed');
+        tile.innerHTML = `<span class="level-tile-num">${idx + 1}${this.completedLevels.has(idx) ? ' ★' : ''}</span><span class="level-tile-name">${lvl.name}</span>`;
+        tile.addEventListener('click', () => {
+          this.sound.ensureContext();
+          this.sound.playClick();
+          if (this.sound.musicEnabled) this.sound.startMusic();
           this.levelIndex = idx;
-          this.loadLevel(idx, false);
-          this.renderLevelButtons();
-          this.updateHUD();
+          this.loadLevel(idx, true);
+          this.mode = 'playing';
+          this.hideOverlay();
         });
-        container.appendChild(btn);
+        container.appendChild(tile);
       });
     }
 
@@ -120,20 +262,14 @@
       this.ui.hudPearls.textContent = `${collected} / ${this.pearls.length}`;
       this.ui.hudTitle.textContent = lvl.name;
       this.ui.hudScore.textContent = String(this.score);
-      this.ui.hudLives.textContent = '♥'.repeat(Math.max(0, this.lives)) + '♡'.repeat(Math.max(0, Tidepool.CONFIG.MAX_LIVES - this.lives));
+      this.ui.hudLives.textContent =
+        '♥'.repeat(Math.max(0, this.lives)) + '♡'.repeat(Math.max(0, Tidepool.CONFIG.MAX_LIVES - this.lives));
     }
 
     showMenuOverlay() {
       this.mode = 'menu';
-      this.ui.badge.textContent = '5 LEVELS';
-      this.ui.title.textContent = 'Tidepool';
-      this.ui.text.textContent =
-        'Glide through sunlit coastal pools, gather every glowing pearl, dodge sea urchins & jellyfish, and enter the Golden Shell to advance.';
-      this.ui.btnPrimary.textContent = 'Play';
-      this.ui.btnSecondary.classList.add('hidden');
-      this.ui.levelSelect.classList.remove('hidden');
-      this.renderLevelButtons();
-      this.ui.overlay.classList.add('visible');
+      this.syncAudioUI();
+      this.setActiveView('main');
     }
 
     showLevelClearOverlay() {
@@ -143,8 +279,7 @@
       this.ui.text.textContent = `Nice swim! +${Tidepool.CONFIG.LEVEL_CLEAR_BONUS} bonus points. Ready for Level ${this.levelIndex + 2}: ${Tidepool.LEVELS[this.levelIndex + 1].name}?`;
       this.ui.btnPrimary.textContent = 'Next Level';
       this.ui.btnSecondary.classList.remove('hidden');
-      this.ui.levelSelect.classList.add('hidden');
-      this.ui.overlay.classList.add('visible');
+      this.setActiveView('status');
     }
 
     showVictoryOverlay() {
@@ -154,8 +289,7 @@
       this.ui.text.textContent = `You conquered every tidepool with a final score of ${this.score}.`;
       this.ui.btnPrimary.textContent = 'Play Again';
       this.ui.btnSecondary.classList.remove('hidden');
-      this.ui.levelSelect.classList.add('hidden');
-      this.ui.overlay.classList.add('visible');
+      this.setActiveView('status');
     }
 
     showGameOverOverlay() {
@@ -165,8 +299,7 @@
       this.ui.text.textContent = `You reached Level ${this.levelIndex + 1} with ${this.score} points. Try again?`;
       this.ui.btnPrimary.textContent = 'Retry Level';
       this.ui.btnSecondary.classList.remove('hidden');
-      this.ui.levelSelect.classList.add('hidden');
-      this.ui.overlay.classList.add('visible');
+      this.setActiveView('status');
     }
 
     hideOverlay() {
@@ -195,7 +328,6 @@
       this.shake = Math.max(0, this.shake - dt * 3.5);
       const lvl = Tidepool.LEVELS[this.levelIndex];
 
-      // Animate patrolling jellyfish
       for (const j of this.jellies) {
         const t = (Math.sin(this.time * j.speed + j.phase) + 1) * 0.5;
         j.x = j.x1 + (j.x2 - j.x1) * t;
@@ -208,7 +340,6 @@
 
       this.player.update(dt, this.input, lvl, this.particles, this.sound);
 
-      // Collect pearls
       let remaining = 0;
       for (const p of this.pearls) {
         if (p.collected) continue;
@@ -230,7 +361,6 @@
         this.sound.playUnlock();
       }
 
-      // Check urchin collisions
       for (const u of lvl.urchins) {
         const dist = Math.hypot(this.player.x - u.x, this.player.y - u.y);
         if (dist < this.player.radius + u.r * 0.78) {
@@ -239,7 +369,6 @@
         }
       }
 
-      // Check jellyfish collisions
       for (const j of this.jellies) {
         const dist = Math.hypot(this.player.x - j.x, this.player.y - j.y);
         if (dist < this.player.radius + j.r * 0.85) {
@@ -248,7 +377,6 @@
         }
       }
 
-      // Check goal shell
       if (this.goalUnlocked) {
         const dist = Math.hypot(this.player.x - lvl.goal.x, this.player.y - lvl.goal.y);
         if (dist < this.player.radius + lvl.goal.r * 0.85) {
