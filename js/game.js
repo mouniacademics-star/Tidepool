@@ -70,9 +70,23 @@
         this.earnedStars[levelIdx] = stars;
       }
 
-      // Unlock achievements
+      // Unlock 7 achievements
       this.achievements.add('first_clear');
-      if (stars === 3) this.achievements.add('three_star');
+      if (this.survey && this.survey.theodolites.some((t) => t.alignState === 'perfect')) {
+        this.achievements.add('perfect_align');
+      }
+      if (this.survey && this.survey.viaducts.length >= 2) {
+        this.achievements.add('consecutive_conn');
+      }
+      if (this.survey && (this.survey.combo || 0) >= 3) {
+        this.achievements.add('combo_chain');
+      }
+      if (this.survey && (this.survey.energy === undefined || this.survey.energy >= 40)) {
+        this.achievements.add('efficient_energy');
+      }
+      if (this.survey && this.survey.eddies.length > 0 && this.survey.blockedMsgTimer <= 0) {
+        this.achievements.add('eddy_avoidance');
+      }
       if (this.completedLevels.size >= Tidepool.LEVELS.length) {
         this.achievements.add('all_levels');
       }
