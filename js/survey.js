@@ -22,9 +22,11 @@
         { id: 1, x: 790, y: 135, angle: 2.65, scope: 180, laserOn: false, label: 'T2' },
       ];
       this.nodes = [
-        { id: 0, x: 240, y: 400, label: 'N1' },
-        { id: 1, x: 480, y: 350, label: 'N2' },
-        { id: 2, x: 720, y: 410, label: 'N3' },
+        { id: 0, x: 185, y: 315, type: 'start', label: 'S1' },
+        { id: 1, x: 350, y: 245, type: 'energy', label: 'E1' },
+        { id: 2, x: 480, y: 365, type: 'special', label: 'X1' },
+        { id: 3, x: 615, y: 255, type: 'energy', label: 'E2' },
+        { id: 4, x: 775, y: 320, type: 'destination', label: 'D1' },
       ];
       this.viaducts = [];
 
@@ -208,27 +210,118 @@
         ctx.restore();
       }
 
-      // 2. Survey Nodes
+      // 2. Typed Connection Nodes (Start, Destination, Energy, Special)
       for (const n of this.nodes) {
         const isSelected = n.id === this.selectedNode;
         const isPrev = n.id === this.prevNode;
+        const pulse = Math.sin(time * 4 + n.id * 1.3);
+
         ctx.save();
         ctx.translate(n.x, n.y);
-        if (isSelected) {
-          ctx.strokeStyle = `rgba(255, 209, 102, ${0.55 + Math.sin(time * 5) * 0.3})`;
+
+        // Selection or previous-node ring
+        if (isSelected || isPrev) {
+          ctx.strokeStyle = isSelected
+            ? `rgba(255, 220, 120, ${0.6 + pulse * 0.3})`
+            : 'rgba(60, 230, 212, 0.75)';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.arc(0, 0, 17, 0, Math.PI * 2);
+          ctx.arc(0, 0, 20 + pulse * 1.5, 0, Math.PI * 2);
           ctx.stroke();
         }
-        ctx.fillStyle = isSelected ? '#ffd166' : isPrev ? '#3ce6d4' : '#264f61';
-        ctx.strokeStyle = '#eefcf9';
-        ctx.lineWidth = 2;
+
+        // Small rocky platform pad beneath each node
+        ctx.fillStyle = '#183b4a';
+        ctx.strokeStyle = 'rgba(130, 215, 225, 0.32)';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.ellipse(0, 7, 17, 7, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#031d26';
+
+        // Distinct visual style per node type
+        if (n.type === 'start') {
+          // Starting Node: Emerald Beacon Circle
+          const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
+          g.addColorStop(0, 'rgba(72, 245, 165, 0.55)');
+          g.addColorStop(1, 'rgba(72, 245, 165, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#2ee59d';
+          ctx.strokeStyle = '#eafff5';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (n.type === 'destination') {
+          // Destination Node: Golden Target Ring
+          const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 20);
+          g.addColorStop(0, 'rgba(255, 209, 102, 0.6)');
+          g.addColorStop(1, 'rgba(255, 209, 102, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, 20, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffd166';
+          ctx.strokeStyle = '#fff8e1';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (n.type === 'energy') {
+          // Energy Node: Pulsing Cyan Diamond
+          const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 18 + pulse * 3);
+          g.addColorStop(0, 'rgba(60, 230, 255, 0.65)');
+          g.addColorStop(1, 'rgba(60, 230, 255, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, 18 + pulse * 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = '#38d9f5';
+          ctx.strokeStyle = '#e8fbff';
+          ctx.lineWidth = 2;
+          ctx.fillRect(-9, -9, 18, 18);
+          ctx.strokeRect(-9, -9, 18, 18);
+          ctx.rotate(-Math.PI / 4);
+        } else {
+          // Special Connection Point: Violet Rotating Star/Hexagon
+          const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 20);
+          g.addColorStop(0, 'rgba(190, 120, 255, 0.6)');
+          g.addColorStop(1, 'rgba(190, 120, 255, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, 20, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.rotate(time * 0.8);
+          ctx.fillStyle = '#b46bff';
+          ctx.strokeStyle = '#f5e8ff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = (Math.PI * 2 * i) / 6;
+            const px = Math.cos(a) * 12;
+            const py = Math.sin(a) * 12;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Crisp node code label
+        ctx.fillStyle = '#041a24';
         ctx.font = 'bold 9px Segoe UI, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
