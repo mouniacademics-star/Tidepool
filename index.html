@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tidepool — 2D HTML5 Canvas Game</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hud" aria-label="Game status">
+      <div class="hud-group">
+        <div class="hud-pill" title="Current Level">
+          <span class="hud-label">Level</span>
+          <span id="hud-level" class="hud-value">1 / 5</span>
+        </div>
+        <div class="hud-pill" title="Pearls Collected">
+          <span class="hud-icon" aria-hidden="true">🫧</span>
+          <span id="hud-pearls" class="hud-value">0 / 0</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <span id="hud-title" class="hud-title">Sunlit Shallows</span>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill" title="Score">
+          <span class="hud-label">Score</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-pill" title="Hearts">
+          <span id="hud-lives" class="hud-hearts" aria-label="Lives">♥♥♥</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-restart" class="icon-btn" type="button" title="Restart Level" aria-label="Restart Level">↺</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="game-canvas" width="960" height="540" aria-label="Tidepool Game Canvas"></canvas>
+
+      <!-- Title / Overlay Screens -->
+      <div id="overlay" class="overlay visible" role="dialog" aria-modal="true">
+        <div class="overlay-card">
+          <div id="overlay-badge" class="badge">5 LEVELS</div>
+          <h1 id="overlay-title">Tidepool</h1>
+          <p id="overlay-text">
+            Glide through sunlit coastal pools, gather every glowing pearl, dodge sea urchins &amp; jellyfish, and enter the Golden Shell to advance.
+          </p>
+          <div id="level-select" class="level-select" aria-label="Select Level"></div>
+          <div class="overlay-actions">
+            <button id="btn-primary" class="btn btn-primary" type="button">Play</button>
+            <button id="btn-secondary" class="btn btn-secondary hidden" type="button">Level Select</button>
+          </div>
+          <p class="controls-hint">
+            Move: <kbd>WASD</kbd> / <kbd>Arrows</kbd> &nbsp;·&nbsp; Dash: <kbd>Space</kbd> / <kbd>Shift</kbd> &nbsp;·&nbsp; Restart: <kbd>R</kbd>
+          </p>
+        </div>
+      </div>
+
+      <!-- Mobile Touch Controls -->
+      <div id="touch-controls" class="touch-controls" aria-hidden="true">
+        <div class="dpad">
+          <button class="touch-btn dpad-up" data-key="ArrowUp" type="button">▲</button>
+          <button class="touch-btn dpad-left" data-key="ArrowLeft" type="button">◀</button>
+          <button class="touch-btn dpad-right" data-key="ArrowRight" type="button">▶</button>
+          <button class="touch-btn dpad-down" data-key="ArrowDown" type="button">▼</button>
+        </div>
+        <button class="touch-btn dash-btn" data-key="Space" type="button">DASH</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modular Architecture (ordered load; works on both file:// and HTTP servers) -->
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
