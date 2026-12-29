@@ -218,22 +218,60 @@
     renderLevelButtons() {
       const container = this.ui.levelSelect;
       container.innerHTML = '';
+
+      const meta = [
+        { diff: 'Practice', desc: '2 nodes, 1 viaduct, calm cove & unlimited time.', preview: 'linear-gradient(155deg,#0f6f8c 0%,#06354a 65%,#02131c 100%)' },
+        { diff: 'Easy', desc: '3 nodes, 2 viaducts, crystals, combos & 90s timer.', preview: 'linear-gradient(155deg,#12637f 0%,#082c42 65%,#02101a 100%)' },
+        { diff: 'Medium', desc: '4 nodes, 3 viaducts, moving eddies & 75s timer.', preview: 'linear-gradient(155deg,#0e5878 0%,#06263a 65%,#020e17 100%)' },
+        { diff: 'Hard', desc: '5 nodes, 4 viaducts, limited energy & 60s timer.', preview: 'linear-gradient(155deg,#194c6e 0%,#092034 65%,#020b14 100%)' },
+        { diff: 'Master', desc: '6 nodes, 5 viaducts, powerful eddies & 50s timer.', preview: 'linear-gradient(155deg,#123d59 0%,#061826 65%,#02080f 100%)' },
+      ];
+
+      let bestScores = {};
+      try {
+        bestScores = JSON.parse(localStorage.getItem('tidepool_best_scores') || '{}');
+      } catch (err) {
+        bestScores = {};
+      }
+
       Tidepool.LEVELS.forEach((lvl, idx) => {
-        const tile = document.createElement('button');
-        tile.type = 'button';
-        tile.className = 'level-tile';
-        if (this.completedLevels.has(idx)) tile.classList.add('completed');
-        tile.innerHTML = `<span class="level-tile-num">${idx + 1}${this.completedLevels.has(idx) ? ' ★' : ''}</span><span class="level-tile-name">${lvl.name}</span>`;
-        tile.addEventListener('click', () => {
-          this.sound.ensureContext();
-          this.sound.playClick();
-          if (this.sound.musicEnabled) this.sound.startMusic();
-          this.levelIndex = idx;
-          this.loadLevel(idx, true);
-          this.mode = 'playing';
-          this.hideOverlay();
-        });
-        container.appendChild(tile);
+        const info = meta[idx] || meta[0];
+        const unlocked = idx === 0 || this.completedLevels.has(idx - 1);
+        const completed = this.completedLevels.has(idx);
+        const best = bestScores[idx] || 0;
+        const stars = completed ? (best >= 600 ? 3 : best >= 350 ? 2 : 1) : 0;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'level-card' + (unlocked ? '' : ' locked');
+        card.title = unlocked ? `Play ${lvl.name}` : `Clear Level ${idx} to unlock`;
+        card.innerHTML = `
+          <div class="level-preview" style="background:${info.preview}">
+            <span class="level-diff">${info.diff}</span>
+            <span class="level-lock">${unlocked ? (completed ? '✓' : '▶') : '🔒'}</span>
+          </div>
+          <div class="level-body">
+            <div class="level-card-title">${idx + 1}. ${lvl.name}</div>
+            <div class="level-card-desc">${info.desc}</div>
+            <div class="level-card-meta">
+              <span class="level-stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>
+              <span class="level-best">Best: ${best}</span>
+            </div>
+          </div>
+        `;
+
+        if (unlocked) {
+          card.addEventListener('click', () => {
+            this.sound.ensureContext();
+            this.sound.playClick();
+            if (this.sound.musicEnabled) this.sound.startMusic();
+            this.levelIndex = idx;
+            this.loadLevel(idx, true);
+            this.mode = 'playing';
+            this.hideOverlay();
+          });
+        }
+        container.appendChild(card);
       });
     }
 
