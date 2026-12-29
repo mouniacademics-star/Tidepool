@@ -13,7 +13,7 @@
 
     render(state) {
       const { ctx } = this;
-      const { level, player, pearls, jellies, particles, time, goalUnlocked, shake } = state;
+      const { level, player, pearls, jellies, particles, survey, time, goalUnlocked, shake } = state;
 
       ctx.save();
       if (shake > 0) {
@@ -25,6 +25,7 @@
       this.drawBackground(level.palette, time);
       this.drawCurrents(level.currents, time);
       particles.drawAmbient(ctx);
+      if (survey) survey.draw(ctx, time);
       this.drawRocks(level.rocks);
       this.drawGoal(level.goal, goalUnlocked, time);
       this.drawPearls(pearls, time);

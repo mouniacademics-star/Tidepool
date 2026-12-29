@@ -10,6 +10,7 @@
       this.renderer = new Tidepool.Renderer(canvas);
       this.sound = new Tidepool.SoundEngine();
       this.particles = new Tidepool.ParticleSystem();
+      this.survey = new Tidepool.SurveySystem(canvas, this.sound, this.particles);
       this.input = new Tidepool.InputManager(() => {
         if (this.mode === 'playing') {
           this.loadLevel(this.levelIndex, false);
@@ -335,6 +336,7 @@
       }
 
       this.particles.update(dt, this.time);
+      this.survey.update(dt);
 
       if (this.mode !== 'playing') return;
 
@@ -407,6 +409,7 @@
         pearls: this.pearls,
         jellies: this.jellies,
         particles: this.particles,
+        survey: this.survey,
         time: this.time,
         goalUnlocked: this.goalUnlocked,
         shake: this.shake,
