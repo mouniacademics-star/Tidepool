@@ -447,12 +447,34 @@
 
     showLevelClearOverlay() {
       this.mode = 'levelClear';
-      this.ui.badge.textContent = `LEVEL ${this.levelIndex + 1} CLEAR`;
-      this.ui.title.textContent = Tidepool.LEVELS[this.levelIndex].name;
-      this.ui.text.textContent = `Nice swim! +${Tidepool.CONFIG.LEVEL_CLEAR_BONUS} bonus points. Ready for Level ${this.levelIndex + 2}: ${Tidepool.LEVELS[this.levelIndex + 1].name}?`;
-      this.ui.btnPrimary.textContent = 'Next Level';
+      const stars = this.score >= 600 ? 3 : this.score >= 350 ? 2 : 1;
+      const secs = this.survey.levelTimer !== null && this.survey.levelTimer !== undefined
+        ? `${Math.ceil(this.survey.levelTimer)}s`
+        : '∞';
+      const built = this.survey.viaducts.length;
+      const lvlName = Tidepool.LEVELS[this.levelIndex].name;
+      const nextName = Tidepool.LEVELS[this.levelIndex + 1].name;
+
+      this.ui.badge.textContent = '🎉 CONGRATULATIONS!';
+      this.ui.title.textContent = `Level ${this.levelIndex + 1} Complete!`;
+      this.ui.text.innerHTML = `
+        <div style="font-size:1.75rem;color:#ffd166;margin-bottom:8px;letter-spacing:4px;">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;font-size:0.86rem;margin:8px 0 12px;background:rgba(10,56,74,0.6);padding:10px 12px;border-radius:12px;">
+          <span>Stage: <strong>${lvlName}</strong></span>
+          <span>Score: <strong>${this.score}</strong></span>
+          <span>Time Left: <strong>${secs}</strong></span>
+          <span>Viaducts: <strong>${built} built</strong></span>
+        </div>
+        <div>Objectives cleared! Ready for <strong>${nextName}</strong>?</div>
+      `;
+      this.ui.btnPrimary.textContent = 'Next Level →';
       this.ui.btnSecondary.classList.remove('hidden');
       this.setActiveView('status');
+
+      // Celebratory confetti/spark bursts
+      this.particles.burst(480, 220, '#ffd166', 24, 190);
+      this.particles.burst(340, 260, '#3ce6d4', 18, 160);
+      this.particles.burst(620, 260, '#ff7fa3', 18, 160);
     }
 
     showVictoryOverlay() {
