@@ -187,6 +187,40 @@
       this.playTone({ type: 'sine', startFreq: 620, endFreq: 760, duration: 0.06, gain: 0.06 });
     }
 
+    playRotateTick() {
+      this.playTone({ type: 'triangle', startFreq: 320, endFreq: 360, duration: 0.03, gain: 0.035 });
+    }
+
+    playAlignLock() {
+      this.playTone({ type: 'sine', startFreq: 880, endFreq: 1175, duration: 0.09, gain: 0.08 });
+    }
+
+    playLaserToggle(on) {
+      this.playTone({
+        type: 'sawtooth',
+        startFreq: on ? 420 : 620,
+        endFreq: on ? 960 : 210,
+        duration: 0.12,
+        gain: 0.06,
+      });
+    }
+
+    playViaductBuild() {
+      this.playTone({ type: 'triangle', startFreq: 392, endFreq: 784, duration: 0.22, gain: 0.11 });
+      setTimeout(() => {
+        this.playTone({ type: 'sine', startFreq: 587, endFreq: 1175, duration: 0.2, gain: 0.09 });
+      }, 90);
+    }
+
+    playCombo(level = 1) {
+      const base = 520 + Math.min(6, level) * 75;
+      this.playTone({ type: 'triangle', startFreq: base, endFreq: base * 1.25, duration: 0.12, gain: 0.09 });
+    }
+
+    playEddyWarn() {
+      this.playTone({ type: 'sawtooth', startFreq: 190, endFreq: 120, duration: 0.18, gain: 0.09 });
+    }
+
     playPearl() {
       this.playTone({ type: 'sine', startFreq: 560, endFreq: 980, duration: 0.14, gain: 0.11 });
       setTimeout(() => {

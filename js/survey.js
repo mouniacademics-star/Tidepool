@@ -264,13 +264,7 @@
       if (!t) return;
       t.laserOn = !t.laserOn;
       this.particles.burst(t.x, t.y, t.laserOn ? '#3ce6d4' : '#78909c', 8, 65);
-      this.sound.playTone({
-        type: 'sine',
-        startFreq: t.laserOn ? 680 : 380,
-        endFreq: t.laserOn ? 920 : 240,
-        duration: 0.1,
-        gain: 0.08,
-      });
+      if (this.sound.playLaserToggle) this.sound.playLaserToggle(t.laserOn);
     }
 
     selectNode(id) {
@@ -325,7 +319,8 @@
       if (blocker) {
         this.blockedMsgTimer = 1.6;
         this.particles.burst(blocker.x, blocker.y, '#ff6b7a', 14, 110);
-        this.sound.playHit();
+        if (this.sound.playEddyWarn) this.sound.playEddyWarn();
+        else this.sound.playHit();
         return;
       }
 
@@ -338,7 +333,9 @@
       this.combo = (this.combo || 0) + 1;
       this.comboTimer = 5.0;
       this.particles.burst((nA.x + nB.x) / 2, (nA.y + nB.y) / 2, '#ffd166', 16, 110);
-      this.sound.playUnlock();
+      if (this.sound.playViaductBuild) this.sound.playViaductBuild();
+      else this.sound.playUnlock();
+      if (this.combo > 1 && this.sound.playCombo) this.sound.playCombo(this.combo);
     }
 
     update(dt) {
